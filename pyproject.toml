@@ -1,0 +1,39 @@
+[project]
+name = "mhrag"
+version = "0.1.0"
+description = "GraphRAG на корпусе MultiHopRAG: стенд оценки и поисковики"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "bm25s>=0.2",
+    "numpy>=1.26",
+    "openai>=1.50",
+    "pandas>=2.2",
+    "pyarrow>=16",
+    "scipy>=1.13",
+    "sentence-transformers>=3.2",
+    "tiktoken>=0.8",
+    "torch>=2.4",
+]
+
+[project.scripts]
+mhrag = "mhrag.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.7"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mhrag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
