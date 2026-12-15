@@ -6,7 +6,7 @@ from mhrag.registry import BuildContext, register
 from mhrag.retrievers.base import ChunkRetriever, Ranking, descending, index_texts
 from mhrag.retrievers.hybrid import build as build_hybrid
 
-RERANKER = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+RERANKER = "BAAI/bge-reranker-base"
 
 
 class Scorer(Protocol):
@@ -29,7 +29,7 @@ class CrossEncoderScorer:
 
 class RerankRetriever(ChunkRetriever):
     def __init__(
-        self, ctx: BuildContext, base: ChunkRetriever, scorer: Scorer, pool: int = 50, header: bool = False
+        self, ctx: BuildContext, base: ChunkRetriever, scorer: Scorer, pool: int = 30, header: bool = False
     ):
         super().__init__(ctx)
         self.base = base
@@ -53,7 +53,7 @@ class RerankRetriever(ChunkRetriever):
 
 @register("rerank")
 def build(
-    ctx: BuildContext, reranker: str = RERANKER, pool: int = 50, header: bool = False, **params
+    ctx: BuildContext, reranker: str = RERANKER, pool: int = 30, header: bool = False, **params
 ) -> RerankRetriever:
     base = build_hybrid(ctx, header=header, **params)
     return RerankRetriever(ctx, base, CrossEncoderScorer(reranker), pool, header)
