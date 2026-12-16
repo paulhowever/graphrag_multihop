@@ -9,14 +9,15 @@ from mhrag.chunking import build_chunks
 from mhrag.config import ARTIFACTS_DIR
 from mhrag.data import load_articles
 from mhrag.graphs.llm.communities import Community, detect, summarize
-from mhrag.graphs.llm.extract import Extraction, build_units, extract
+from mhrag.graphs.llm.extract import EXTRACTORS, Extraction, build_units, extract
 from mhrag.graphs.llm.graph import Entity, Graph, Relation, build_graph
 from mhrag.graphs.llm.skeleton import ordered_units
-from mhrag.llm import MAX_IN_FLIGHT, Reply
+from mhrag.llm import Reply
 from mhrag.protocol import IndexCost
 from mhrag.registry import BuildContext
 
 TASK = "graph-llm"
+MAIN_EXTRACTOR = "bonsai2-27b"
 SHARES = {"none": 0.0, "skeleton": 0.2, "full": 1.0}
 SUMMARIES = 100
 TOKEN_LIMIT = 5_000_000
@@ -43,7 +44,7 @@ def share_of(variant: str) -> float:
     return SHARES[variant] if variant in SHARES else float(variant)
 
 
-def spending(replies: Sequence[Reply]) -> dict:
+def spending(replies: Sequence[Reply], workers: int) -> dict:
     seconds = sum(reply.seconds for reply in replies)
     return {
         "calls": len(replies),
@@ -51,7 +52,7 @@ def spending(replies: Sequence[Reply]) -> dict:
         "completion_tokens": sum(reply.completion_tokens for reply in replies),
         "truncated": sum(reply.finish_reason == "length" for reply in replies),
         "request_seconds": round(seconds, 2),
-        "wall_seconds": round(seconds / MAX_IN_FLIGHT, 2),
+        "wall_seconds": round(seconds / workers, 2),
     }
 
 
@@ -63,8 +64,8 @@ class Progress:
 
     def __call__(self, extraction: Extraction) -> bool:
         self.done += 1
-        self.fresh += not extraction.reply.cached
-        self.spent += extraction.reply.tokens
+        self.fresh += not all(reply.cached for reply in extraction.replies)
+        self.spent += sum(reply.tokens for reply in extraction.replies)
         elapsed = time.monotonic() - self.started
         if self.done % self.every == 0:
             print(f"{self.done} окон, новых {self.fresh}, токенов {self.spent}, {elapsed:.0f} с", flush=True)
@@ -74,32 +75,42 @@ class Progress:
 def build_index(
     ctx: BuildContext,
     variant: str,
+    extractor: str = MAIN_EXTRACTOR,
     hours: float = 4.0,
     tokens: int = TOKEN_LIMIT,
     top: int = SUMMARIES,
 ) -> Index:
-    ctx.llm.patience = PATIENCE
+    settings = EXTRACTORS[extractor]
+    share = share_of(variant)
+    if share > 0:
+        if ctx.llm.model != settings.model:
+            raise ValueError(f"нужна модель {settings.model}, в окружении {ctx.llm.model}")
+        ctx.llm.patience = PATIENCE
     started = time.perf_counter()
-    units = ordered_units(build_units(ctx.articles, ctx.table.chunks))
-    chosen = units[: round(share_of(variant) * len(units))]
+    units = ordered_units(build_units(ctx.articles, ctx.table.chunks, settings.window))
+    chosen = units[: round(share * len(units))]
     ordering = time.perf_counter() - started
-    extractions = extract(ctx.llm, ctx.articles, chosen, Progress(hours, tokens))
+    extractions = extract(ctx.llm, ctx.articles, chosen, settings, Progress(hours, tokens)) if chosen else []
     started = time.perf_counter()
     rows = [(e.unit.doc_id, e.unit.chunks, e.triples) for e in extractions]
     graph = build_graph(rows, ctx.table.chunks)
     partition = detect(graph) if graph.entities else []
     local = ordering + time.perf_counter() - started
-    communities, replies = summarize(ctx.llm, graph, partition, top)
+    communities, replies = (
+        summarize(ctx.llm, graph, partition, top, settings.workers) if partition else ([], [])
+    )
     ledger = {
         "variant": variant,
-        "share": share_of(variant),
+        "extractor": extractor if share > 0 else None,
+        "share": share,
         "units": len(extractions),
         "units_total": len(units),
         "chunks_seen": len({chunk for e in extractions for chunk in e.unit.chunks}),
         "chunks_total": len(ctx.table.chunks),
         "units_without_triples": sum(not e.triples for e in extractions),
-        "extraction": spending([e.reply for e in extractions]),
-        "summaries": spending(replies),
+        "units_retried": sum(len(e.replies) > 1 for e in extractions),
+        "extraction": spending([reply for e in extractions for reply in e.replies], settings.workers),
+        "summaries": spending(replies, settings.workers),
         "local_seconds": round(local, 2),
         "graph": graph.stats
         | {
@@ -107,7 +118,7 @@ def build_index(
             "communities_over_10": sum(len(members) >= 10 for members in partition),
             "largest_community": len(partition[0]) if partition else 0,
         },
-        "client_usage": {stage: asdict(usage) for stage, usage in ctx.llm.usage.items()},
+        "client_usage": {stage: asdict(usage) for stage, usage in ctx.llm.usage.items()} if share > 0 else {},
     }
     return Index(graph, communities, ledger)
 
@@ -155,18 +166,23 @@ def load_index(path: Path) -> Index:
     return Index(graph, communities, ledger)
 
 
-def open_index(ctx: BuildContext, variant: str) -> Index:
+def index_path(home: Path, variant: str, extractor: str) -> Path:
+    return home / "index" / ("none" if share_of(variant) == 0 else f"{extractor}/{variant}")
+
+
+def open_index(ctx: BuildContext, variant: str, extractor: str = MAIN_EXTRACTOR) -> Index:
     home = ctx.artifacts.parent / TASK
-    path = home / "index" / variant
+    path = index_path(home, variant, extractor)
     if not (path / "ledger.json").exists():
         owner = ctx if ctx.artifacts == home else replace(ctx, artifacts=home)
-        save_index(build_index(owner, variant), path)
+        save_index(build_index(owner, variant, extractor), path)
     return load_index(path)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Построить граф через LLM")
     parser.add_argument("variant", help="none, skeleton, full или доля окон, например 0.4")
+    parser.add_argument("--extractor", choices=list(EXTRACTORS), default=MAIN_EXTRACTOR)
     parser.add_argument("--hours", type=float, default=4.0)
     parser.add_argument("--tokens", type=int, default=TOKEN_LIMIT)
     parser.add_argument("--summaries", type=int, default=SUMMARIES)
@@ -174,8 +190,8 @@ def main() -> None:
     articles = load_articles()
     home = ARTIFACTS_DIR / TASK
     ctx = BuildContext(articles, build_chunks(articles), home)
-    index = build_index(ctx, args.variant, args.hours, args.tokens, args.summaries)
-    save_index(index, home / "index" / args.variant)
+    index = build_index(ctx, args.variant, args.extractor, args.hours, args.tokens, args.summaries)
+    save_index(index, index_path(home, args.variant, args.extractor))
     print(json.dumps(index.ledger, ensure_ascii=False, indent=2))
 
 

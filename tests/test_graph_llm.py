@@ -7,7 +7,7 @@ from scipy import sparse
 from mhrag.chunking import build_chunks
 from mhrag.data import Article
 from mhrag.graphs.llm import build as building
-from mhrag.graphs.llm.extract import Triple, build_units, extract, parse_triples
+from mhrag.graphs.llm.extract import EXTRACTORS, Triple, build_units, extract, parse_triples
 from mhrag.graphs.llm.graph import build_graph, linker, normal_form
 from mhrag.graphs.llm.ppr import pagerank, transition
 from mhrag.graphs.llm.skeleton import ordered_units
@@ -27,6 +27,8 @@ ANSWERS = {
     ),
     "Travis Kelce": "Travis Kelce:PER | plays for | Kansas City Chiefs:ORG\nгарбидж без черты",
 }
+
+SERIAL = EXTRACTORS["qwen2.5-3b"]
 
 
 def articles():
@@ -52,7 +54,7 @@ def context(tmp_path):
     rows = articles()
     ctx = BuildContext(rows, build_chunks(rows, 24, 8), tmp_path / "graph-llm")
     model = Model()
-    ctx.__dict__["llm"] = LLMClient("m1", ctx.artifacts / "llm_cache", model)
+    ctx.__dict__["llm"] = LLMClient("bonsai2-27b", ctx.artifacts / "llm_cache", model)
     return ctx, model
 
 
@@ -176,7 +178,7 @@ def test_pagerank_keeps_mass_with_dangling_nodes_and_without_seeds():
 def test_extraction_stops_on_request(context):
     ctx, model = context
     units = build_units(ctx.articles, ctx.table.chunks)
-    done = extract(ctx.llm, ctx.articles, units, report=lambda _: False, workers=1)
+    done = extract(ctx.llm, ctx.articles, units, SERIAL, report=lambda _: False)
     assert len(done) == model.calls == 1
 
 
@@ -193,7 +195,7 @@ def test_retriever_cost_matches_ledger_and_survives_reload(context):
     calls = model.calls
     second = build_retriever("graph-llm", ctx, {"variant": "full"})
     assert model.calls == calls
-    ledger = json.loads((ctx.artifacts / "index" / "full" / "ledger.json").read_text())
+    ledger = json.loads((ctx.artifacts / "index" / "bonsai2-27b" / "full" / "ledger.json").read_text())
     usage = ledger["client_usage"]["index"]
     for retriever in (first, second):
         assert retriever.index_cost.llm_prompt_tokens == usage["prompt_tokens"] > 0
@@ -227,3 +229,28 @@ def test_variant_without_model_costs_nothing(context):
     assert model.calls == 0
     assert retriever.index_cost.llm_prompt_tokens == retriever.index_cost.llm_completion_tokens == 0
     assert retriever.retrieve("What team does Kelce play for?", 1).items[0].doc_id == 2
+
+
+@pytest.mark.parametrize(("bad", "reason"), [("no facts here", "stop"), ("A B:PER | met | C", "length")])
+def test_bad_answer_is_asked_again_by_halves_and_counted(context, bad, reason):
+    ctx, _ = context
+    answers = [Completion(bad, finish_reason=reason), Completion("A:PER | met | B:PER", finish_reason="stop")]
+
+    def transport(model, messages, **params):
+        return answers.pop(0) if len(answers) > 1 else answers[0]
+
+    llm = LLMClient("m", ctx.artifacts / "other", transport)
+    unit = build_units(ctx.articles, ctx.table.chunks)[0]
+    (extraction,) = extract(llm, ctx.articles, [unit], SERIAL)
+    assert len(extraction.replies) == llm.usage["index"].calls == 3
+    assert extraction.triples == (Triple("A", "PER", "met", "B", "PER"),)
+    assert sum(reply.tokens for reply in extraction.replies) == (
+        llm.usage["index"].prompt_tokens + llm.usage["index"].completion_tokens
+    )
+
+
+def test_index_of_one_model_is_not_built_with_another(context):
+    ctx, model = context
+    with pytest.raises(ValueError, match="qwen2.5:3b"):
+        build_retriever("graph-llm", ctx, {"variant": "full", "extractor": "qwen2.5-3b"})
+    assert model.calls == 0

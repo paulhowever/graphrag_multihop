@@ -216,6 +216,7 @@ class GraphLLMRetriever(ChunkRetriever):
 def build(
     ctx: BuildContext,
     variant: str = "skeleton",
+    extractor: str = "bonsai2-27b",
     summaries: str | bool = "off",
     keywords: bool = True,
     meta: bool = True,
@@ -225,5 +226,5 @@ def build(
     from mhrag.graphs.llm.build import open_index
 
     mode = {True: "items", False: "off"}.get(summaries, summaries)
-    index = open_index(ctx, str(variant))
+    index = open_index(ctx, str(variant), extractor)
     return GraphLLMRetriever(ctx, index, replace(Weights(), **weights), keywords, meta, mode, summary_items)

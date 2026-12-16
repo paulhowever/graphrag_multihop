@@ -17,6 +17,7 @@ MAX_IN_FLIGHT = 2
 PATIENCE = 120.0
 FIRST_PAUSE = 2.0
 MAX_PAUSE = 60.0
+COOLDOWN = 0.3
 REQUEST_TIMEOUT = 300.0
 TEMPORARY_STATUSES = {408, 409, 429}
 
@@ -123,6 +124,7 @@ class LLMClient:
         max_in_flight: int = MAX_IN_FLIGHT,
         patience: float = PATIENCE,
         sleep: Callable[[float], None] = time.sleep,
+        cooldown: float = 0.0,
     ):
         self.model = model
         self.cache_dir = Path(cache_dir)
@@ -132,6 +134,7 @@ class LLMClient:
         self._slots = threading.Semaphore(max_in_flight)
         self.patience = patience
         self._sleep = sleep
+        self._cooldown = cooldown
 
     @classmethod
     def from_env(
@@ -139,7 +142,7 @@ class LLMClient:
     ) -> "LLMClient":
         env = load_env(start)
         transport = transport or OpenAITransport(env["LLM_BASE_URL"], env["LLM_API_KEY"])
-        return cls(env["LLM_MODEL"], cache_dir, transport)
+        return cls(env["LLM_MODEL"], cache_dir, transport, cooldown=COOLDOWN)
 
     def chat(self, messages: list[dict], stage: str, **params) -> Reply:
         params = {"temperature": 0, **params}
@@ -172,7 +175,10 @@ class LLMClient:
                 with self._slots:
                     started = time.perf_counter()
                     completion = self._transport(self.model, messages, **params)
-                    return replace(completion, seconds=time.perf_counter() - started)
+                    seconds = time.perf_counter() - started
+                    if self._cooldown:
+                        self._sleep(self._cooldown)
+                    return replace(completion, seconds=seconds)
             except TemporaryFailure as failure:
                 if waited >= self.patience:
                     raise
