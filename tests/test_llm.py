@@ -1,9 +1,21 @@
 import json
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 
+import httpx2 as httpx
+import openai
 import pytest
 
 from mhrag.config import load_env
-from mhrag.llm import Completion, LLMClient, LLMNotConfigured
+from mhrag.llm import (
+    MAX_PAUSE,
+    Completion,
+    LLMClient,
+    LLMNotConfigured,
+    OpenAITransport,
+    TemporaryFailure,
+)
 from mhrag.tokens import count_tokens
 
 MESSAGES = [{"role": "system", "content": "Be brief."}, {"role": "user", "content": "Name a colour."}]
@@ -110,3 +122,108 @@ def test_empty_environment_value_falls_back_to_file(tmp_path, monkeypatch):
     (tmp_path / ".env").write_text("LLM_MODEL=from-file\n")
     monkeypatch.setenv("LLM_MODEL", "")
     assert load_env(tmp_path)["LLM_MODEL"] == "from-file"
+
+
+class Flaky:
+    def __init__(self, failures):
+        self.failures = list(failures)
+        self.calls = 0
+
+    def __call__(self, model, messages, **params):
+        self.calls += 1
+        if self.failures:
+            raise self.failures.pop(0)
+        return Completion(text="blue")
+
+
+def test_temporary_failures_are_retried_with_growing_pauses(tmp_path):
+    pauses = []
+    stub = Flaky([TemporaryFailure("429")] * 4)
+    llm = LLMClient("m1", tmp_path, stub, sleep=pauses.append)
+    assert llm.chat(MESSAGES, stage="a").text == "blue"
+    assert stub.calls == 5
+    assert llm.usage["a"].calls == 1
+    assert llm.usage["a"].retries == 4
+    assert pauses == sorted(pauses) and pauses[0] >= 1
+
+
+def test_server_pause_is_respected_and_pause_is_capped(tmp_path):
+    pauses = []
+    stub = Flaky([TemporaryFailure("429", retry_after=17)] + [TemporaryFailure("429")] * 12)
+    LLMClient("m1", tmp_path, stub, sleep=pauses.append).chat(MESSAGES, stage="a")
+    assert pauses[0] >= 17
+    assert max(pauses) <= MAX_PAUSE * 1.5
+
+
+def test_patience_is_finite_and_other_errors_are_not_retried(tmp_path):
+    stub = Flaky([TemporaryFailure("429")] * 10)
+    with pytest.raises(TemporaryFailure):
+        LLMClient("m1", tmp_path, stub, patience=20, sleep=lambda _: None).chat(MESSAGES, stage="a")
+    assert 1 < stub.calls < 10
+    broken = Flaky([ValueError("bad request")])
+    with pytest.raises(ValueError):
+        LLMClient("m1", tmp_path, broken, sleep=lambda _: None).chat(MESSAGES, stage="a")
+    assert broken.calls == 1
+
+
+def test_no_more_than_two_requests_in_flight(tmp_path):
+    lock, active, peak = threading.Lock(), [0], [0]
+
+    def slow(model, messages, **params):
+        with lock:
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+        time.sleep(0.01)
+        with lock:
+            active[0] -= 1
+        return Completion(text="ok")
+
+    llm = LLMClient("m1", tmp_path, slow)
+    with ThreadPoolExecutor(8) as pool:
+        replies = list(pool.map(lambda n: llm.chat(MESSAGES, stage="a", max_tokens=n), range(1, 17)))
+    assert len(replies) == 16
+    assert peak[0] == 2
+
+
+@pytest.mark.parametrize("status", [408, 429, 500, 503])
+def test_http_statuses_become_temporary_failures(tmp_path, status):
+    answers = [status, 200]
+
+    def handle(request):
+        code = answers.pop(0)
+        if code != 200:
+            return httpx.Response(code, headers={"retry-after": "3"}, json={"error": {"message": "busy"}})
+        message = {"role": "assistant", "content": "blue"}
+        choice = {"index": 0, "finish_reason": "stop", "message": message}
+        usage = {"prompt_tokens": 5, "completion_tokens": 1, "total_tokens": 6}
+        body = {"id": "1", "object": "chat.completion", "created": 0, "model": "m1"}
+        return httpx.Response(200, json={**body, "choices": [choice], "usage": usage})
+
+    http_client = httpx.Client(transport=httpx.MockTransport(handle))
+    transport = OpenAITransport("https://api.test/v1", "key", http_client=http_client)
+    pauses = []
+    llm = LLMClient("m1", tmp_path, transport, sleep=pauses.append)
+    assert llm.chat(MESSAGES, stage="a").text == "blue"
+    assert len(pauses) == 1 and pauses[0] >= 3
+
+
+def test_bad_request_is_raised_at_once(tmp_path):
+    def handle(request):
+        return httpx.Response(400, json={"error": {"message": "bad"}})
+
+    http_client = httpx.Client(transport=httpx.MockTransport(handle))
+    transport = OpenAITransport("https://api.test/v1", "key", http_client=http_client)
+    with pytest.raises(openai.BadRequestError):
+        LLMClient("m1", tmp_path, transport, sleep=lambda _: None).chat(MESSAGES, stage="a")
+
+
+def test_request_time_is_kept_in_cache(tmp_path):
+    def slow(model, messages, **params):
+        time.sleep(0.02)
+        return Completion(text="ok")
+
+    first = LLMClient("m1", tmp_path, slow).chat(MESSAGES, stage="a")
+    llm = LLMClient("m1", tmp_path, Stub())
+    second = llm.chat(MESSAGES, stage="a")
+    assert second.cached and second.seconds == first.seconds >= 0.02
+    assert llm.usage["a"].seconds == first.seconds
