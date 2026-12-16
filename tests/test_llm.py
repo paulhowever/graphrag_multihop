@@ -144,14 +144,14 @@ def test_temporary_failures_are_retried_with_growing_pauses(tmp_path):
     assert stub.calls == 5
     assert llm.usage["a"].calls == 1
     assert llm.usage["a"].retries == 4
-    assert pauses == sorted(pauses) and pauses[0] >= 1
+    assert pauses == sorted(pauses) and pauses[0] > 1
 
 
 def test_server_pause_is_respected_and_pause_is_capped(tmp_path):
     pauses = []
     stub = Flaky([TemporaryFailure("429", retry_after=17)] + [TemporaryFailure("429")] * 12)
     LLMClient("m1", tmp_path, stub, patience=3600, sleep=pauses.append).chat(MESSAGES, stage="a")
-    assert pauses[0] >= 17
+    assert pauses[0] > 16.9
     assert max(pauses) <= MAX_PAUSE * 1.5
 
 
@@ -204,7 +204,7 @@ def test_http_statuses_become_temporary_failures(tmp_path, status):
     pauses = []
     llm = LLMClient("m1", tmp_path, transport, sleep=pauses.append)
     assert llm.chat(MESSAGES, stage="a").text == "blue"
-    assert len(pauses) == 1 and pauses[0] >= 3
+    assert len(pauses) == 1 and pauses[0] > 2.9
 
 
 def test_bad_request_is_raised_at_once(tmp_path):
@@ -227,3 +227,12 @@ def test_request_time_is_kept_in_cache(tmp_path):
     second = llm.chat(MESSAGES, stage="a")
     assert second.cached and second.seconds == first.seconds >= 0.02
     assert llm.usage["a"].seconds == first.seconds
+
+
+def test_refusal_pauses_every_thread(tmp_path):
+    pauses = []
+    llm = LLMClient("m1", tmp_path, Flaky([TemporaryFailure("429", retry_after=60)]), sleep=pauses.append)
+    llm.chat(MESSAGES, stage="a")
+    llm.chat(MESSAGES, stage="a", max_tokens=1)
+    assert len(pauses) == 2
+    assert all(pause > 50 for pause in pauses)

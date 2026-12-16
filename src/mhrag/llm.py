@@ -17,7 +17,7 @@ MAX_IN_FLIGHT = 2
 PATIENCE = 120.0
 FIRST_PAUSE = 2.0
 MAX_PAUSE = 60.0
-COOLDOWN = 0.3
+COOLDOWN = 1.5
 REQUEST_TIMEOUT = 300.0
 TEMPORARY_STATUSES = {408, 409, 429}
 
@@ -135,6 +135,7 @@ class LLMClient:
         self.patience = patience
         self._sleep = sleep
         self._cooldown = cooldown
+        self._resume_at = 0.0
 
     @classmethod
     def from_env(
@@ -171,6 +172,9 @@ class LLMClient:
     def _send(self, stage: str, messages: list[dict], params: dict) -> Completion:
         waited, pause = 0.0, FIRST_PAUSE
         while True:
+            quiet = self._resume_at - time.monotonic()
+            if quiet > 0:
+                self._sleep(quiet)
             try:
                 with self._slots:
                     started = time.perf_counter()
@@ -187,7 +191,7 @@ class LLMClient:
                 pause = min(pause * 2, MAX_PAUSE)
                 with self._lock:
                     self.usage[stage].retries += 1
-                self._sleep(delay)
+                    self._resume_at = max(self._resume_at, time.monotonic() + delay)
 
     def _record(self, stage: str, reply: Reply, completion: Completion) -> None:
         with self._lock:
