@@ -13,7 +13,8 @@ SUFFIXES = {"inc", "corp", "corporation", "llc", "ltd", "plc", "co"}
 PRONOUNS = "he she it they we i you him her them his their its this that who which"
 VAGUE = "none unknown today yesterday tomorrow company author article people users"
 WEEKDAYS = "monday tuesday wednesday thursday friday saturday sunday"
-EMPTY = set(f"{PRONOUNS} {VAGUE} {WEEKDAYS}".split())
+KINDS = "per org loc product event work money date other type"
+EMPTY = set(f"{PRONOUNS} {VAGUE} {WEEKDAYS} {KINDS}".split())
 LITERALS = {"DATE", "MONEY"}
 MAX_ALIAS = 8
 

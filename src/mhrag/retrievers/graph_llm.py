@@ -22,6 +22,8 @@ class Weights:
     keyword: float = 0.5
     source: float = 0.5
     community: float = 0.5
+    mention: float = 1.0
+    relation: float = 1.0
     passages: int = 50
     triples: int = 10
 
@@ -94,10 +96,22 @@ class GraphLLMRetriever(ChunkRetriever):
             pairs = np.array(list(graph.mentions))
             counts = np.array(list(graph.mentions.values()), dtype=float)
             rare = np.array([self.rarity[entity] for entity in pairs[:, 0]])
-            edges.append((pairs[:, 0] + self.entity_at, pairs[:, 1], (1 + np.log(counts)) * rare))
+            edges.append(
+                (
+                    pairs[:, 0] + self.entity_at,
+                    pairs[:, 1],
+                    self.weights.mention * (1 + np.log(counts)) * rare,
+                )
+            )
         if graph.relations:
             pairs = np.array([(relation.subject, relation.object) for relation in graph.relations])
-            edges.append((pairs[:, 0] + self.entity_at, pairs[:, 1] + self.entity_at, np.ones(len(pairs))))
+            edges.append(
+                (
+                    pairs[:, 0] + self.entity_at,
+                    pairs[:, 1] + self.entity_at,
+                    np.full(len(pairs), self.weights.relation),
+                )
+            )
         self.gazetteer = linker(graph.entities)
         self.triples = None
         if graph.relations:
@@ -117,6 +131,7 @@ class GraphLLMRetriever(ChunkRetriever):
             self.term_weight = {t: float(np.log(total / spread[c])) for c, t in enumerate(terms)}
             size += len(terms)
 
+        self.source_names = [source_pattern(name) for name in {article.source for article in ctx.articles}]
         self.sources: list[tuple[re.Pattern, int]] = []
         if meta:
             articles = {article.doc_id: size + number for number, article in enumerate(ctx.articles)}
@@ -145,47 +160,50 @@ class GraphLLMRetriever(ChunkRetriever):
         self.step = transition(upper + upper.T)
         self.size = size
 
-    def seeds(self, query: str) -> np.ndarray:
-        weights, graph = self.weights, self.index.graph
-        groups: list[tuple[float, dict[int, float]]] = []
+    def _without_sources(self, query: str) -> str:
+        for pattern in self.source_names:
+            query = pattern.sub(" , ", query)
+        return query
 
-        order, scores = self.passages.rank(query)
-        top = zip(order[: weights.passages], scores[: weights.passages], strict=True)
-        groups.append((weights.passage, {int(chunk): float(score) for chunk, score in top}))
-
-        linked: dict[int, float] = defaultdict(float)
-        for _, owners in self.gazetteer.find(query):
-            for owner in owners:
-                linked[self.entity_at + owner] = self.rarity.get(owner, 0.0) / len(owners)
-        groups.append((weights.entity, linked))
-
-        if self.triples:
-            facts: dict[int, float] = defaultdict(float)
-            for number, score in self.triples.top(query, weights.triples).items():
-                relation = graph.relations[number]
-                for entity in (relation.subject, relation.object):
-                    facts[self.entity_at + entity] += score
-            groups.append((weights.triple, facts))
-
-        known = {term for term in tokenize([query])[0] if term in self.terms}
-        groups.append((weights.keyword, {self.terms[term]: self.term_weight[term] for term in known}))
-        groups.append(
-            (weights.source, {node: 1.0 for pattern, node in self.sources if pattern.search(query)})
-        )
-        if self.summary_index:
-            routed = self.summary_index.top(query, 5)
-            groups.append((weights.community, {self.community_at + n: s for n, s in routed.items()}))
-
+    def _mix(self, groups: list[tuple[float, dict[int, float]]]) -> np.ndarray:
         seeds = np.zeros(self.size)
         for weight, values in groups:
             for node, value in normalized(values).items():
                 seeds[node] += weight * value
         return seeds
 
+    def text_seeds(self, query: str) -> np.ndarray:
+        weights = self.weights
+        order, scores = self.passages.rank(query)
+        top = zip(order[: weights.passages], scores[: weights.passages], strict=True)
+        known = {term for term in tokenize([query])[0] if term in self.terms}
+        groups = [
+            (weights.passage, {int(chunk): float(score) for chunk, score in top}),
+            (weights.keyword, {self.terms[term]: self.term_weight[term] for term in known}),
+            (weights.source, {node: 1.0 for pattern, node in self.sources if pattern.search(query)}),
+        ]
+        if self.summary_index:
+            routed = self.summary_index.top(query, 5)
+            groups.append((weights.community, {self.community_at + n: s for n, s in routed.items()}))
+        return self._mix(groups)
+
+    def graph_seeds(self, query: str) -> np.ndarray:
+        weights, relations = self.weights, self.index.graph.relations
+        linked: dict[int, float] = defaultdict(float)
+        for _, owners in self.gazetteer.find(self._without_sources(query)):
+            for owner in owners:
+                linked[self.entity_at + owner] = self.rarity.get(owner, 0.0) / len(owners)
+        facts: dict[int, float] = defaultdict(float)
+        for number, score in (self.triples.top(query, weights.triples) if self.triples else {}).items():
+            for entity in (relations[number].subject, relations[number].object):
+                facts[self.entity_at + entity] += score
+        return self._mix([(weights.entity, linked), (weights.triple, facts)])
+
     def spread(self, query: str) -> np.ndarray:
         from mhrag.graphs.llm.ppr import pagerank
 
-        return pagerank(self.step, self.seeds(query), self.weights.damping)
+        seeds = self.text_seeds(query) + self.graph_seeds(query)
+        return pagerank(self.step, seeds, self.weights.damping)
 
     def rank(self, query: str) -> Ranking:
         return self._chunks_of(self.spread(query))
