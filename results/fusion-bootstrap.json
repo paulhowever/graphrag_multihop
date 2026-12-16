@@ -143,6 +143,16 @@
       "high": 0.0111
     },
     {
+      "run": "fusion-graph-blend-test",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-test",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 1804,
+      "difference": 0.0134,
+      "low": 0.0061,
+      "high": 0.021
+    },
+    {
       "run": "fusion-final-test",
       "metric": "evidence_recall@B1000",
       "baseline": "rerank-header=True-test",

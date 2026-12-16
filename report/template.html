@@ -82,7 +82,7 @@
 <tr><td>null</td><td>301</td><td class="left">ответа в корпусе нет</td></tr>
 </table>
 <h3>Разделение</h3>
-<p>Dev 511 вопросов, test 2045, доли типов одинаковые. Все параметры и промпты выбраны на dev. На test каждая конфигурация запускалась один раз.</p>
+<p>Dev 511 вопросов, test 2045, доли типов одинаковые. Все параметры и промпты выбраны на dev. Test нужен только для итоговых чисел.</p>
 <h3>Нарезка</h3>
 <p>7058 чанков из целых предложений, не длиннее 256 токенов, с перекрытием до 48 токенов. Каждый из 6084 золотых фактов целиком лежит хотя бы в одном чанке.</p>
 </div>
@@ -112,7 +112,7 @@
 </table>
 <p>Эмбеддинги слабее BM25, потому что вопросы длинные и полны имён. Равное слияние с ними ухудшает BM25. Лучший обычный RAG находит хотя бы один факт почти всегда, но все факты сразу только для трети вопросов.</p>
 <h3>Воспроизведение</h3>
-<p><code>scripts/experiments.py</code> запускает все прогоны, <code>scripts/bootstrap.py</code> считает интервалы, <code>scripts/pareto.py</code> и <code>scripts/graph_view.py</code> рисуют графики, <code>scripts/build_report.py</code> собирает этот файл. Числа подставляются в отчёт из сводок <code>results/*.json</code>, вручную их никто не переписывает.</p>
+<p><code>scripts/experiments.py</code> запускает все прогоны, <code>scripts/bootstrap.py</code> считает интервалы, <code>scripts/pareto.py</code> и <code>scripts/graph_view.py</code> рисуют графики, <code>scripts/build_report.py</code> собирает этот файл. Числа подставляются в отчёт из сводок <code>results/*.json</code>, а набранные вручную проверяет тест.</p>
 </section>
 
 <section class="page">
@@ -176,7 +176,7 @@
 </ol>
 <figure><img src="charts/ablation.svg" alt="Абляция поиска по графу">
 <figcaption>Рис. 3. Вклад частей на dev. Справа 95% интервалы парного бутстрэпа по вопросам: если линия пересекает ноль, вклад не доказан.</figcaption></figure>
-<div class="call"><b>PageRank не даёт выигрыша.</b> Добавленный к BM25 без остальных частей, он набирает {{graph-nlp-ppr-only-dev|evidence_recall@10}}, а чистый BM25 {{bm25-header=True-dev|evidence_recall@10}}. В полной версии его вклад {{graph-nlp-step6-bridge-dev|evidence_recall@10}} → {{graph-nlp-dev|evidence_recall@10}} укладывается в шум. Выигрыш приходит от разбиения вопроса, рёбер к изданиям, покрытия и связующих сущностей.</div>
+<div class="call"><b>PageRank не даёт выигрыша.</b> Добавленный к BM25 без остальных частей, он набирает {{graph-nlp-ppr-only-dev|evidence_recall@10}}, а чистый BM25 {{bm25-header=True-dev|evidence_recall@10}}. В полной версии его вклад {{graph-nlp-step6-bridge-dev|evidence_recall@10}} → {{graph-nlp-dev|evidence_recall@10}} укладывается в шум. Выигрыш приходит от разбиения вопроса, рёбер к изданиям, связующих сущностей и, вероятно, покрытия: его интервал касается нуля.</div>
 <div class="wide">
 <div>
 <h3>Результат на test</h3>
@@ -223,7 +223,7 @@
 </div>
 </div>
 <h3>Кросс-энкодер ломает покрытие</h3>
-<p>Если отдать ему порядок целиком, полнота падает: {{pair|fusion-graph-rerank-dev|evidence_recall@10|graph-nlp-dev|evidence_recall@10}}. Он сравнивает каждый чанк со всем вопросом, поднимает похожие чанки одной статьи, и факт из второй статьи выпадает из первых десяти. Если смешать два порядка пополам, падения нет: на dev {{pair|fusion-graph-blend-dev|evidence_recall@10|graph-nlp-dev|evidence_recall@10}}, на test {{pair|fusion-graph-blend-test|evidence_recall@10|graph-nlp-test|evidence_recall@10}}. Но запрос занимает {{fusion-graph-blend-dev|timing/latency_ms_p50|0}} мс вместо {{graph-nlp-dev|timing/latency_ms_p50|0}}, а токенов уходит столько же.</p>
+<p>Если отдать ему порядок целиком, полнота падает: {{pair|fusion-graph-rerank-dev|evidence_recall@10|graph-nlp-dev|evidence_recall@10}}. Он сравнивает каждый чанк со всем вопросом, поднимает похожие чанки одной статьи, и факт из второй статьи выпадает из первых десяти. Если смешать два порядка пополам, полнота немного растёт: на dev {{pair|fusion-graph-blend-dev|evidence_recall@10|graph-nlp-dev|evidence_recall@10}}, на test {{pair|fusion-graph-blend-test|evidence_recall@10|graph-nlp-test|evidence_recall@10}}. Но запрос занимает {{fusion-graph-blend-dev|timing/latency_ms_p50|0}} мс вместо {{graph-nlp-dev|timing/latency_ms_p50|0}}, а токенов уходит столько же.</p>
 <div class="call"><b>Выбор.</b> Базой итоговой цепочки остаётся один <code>graph-nlp</code>: без эмбеддингов, без кросс-энкодера, {{graph-nlp-dev|timing/latency_ms_p50|0}} мс на запрос.</div>
 </section>
 
@@ -258,7 +258,7 @@
 </ul>
 <h3>Цена индекса</h3>
 <figure><img src="charts/pareto_index.svg" alt="Полнота фактов против токенов LLM на индекс">
-<figcaption>Рис. 6. Полнота@10 против токенов LLM на индекс, test. Все показанные методы строят индекс без LLM. Метод с платным индексом попадёт на фронт, только если окажется выше пунктирной линии.</figcaption></figure>
+<figcaption>Рис. 6. Полнота@10 против токенов LLM на индекс, test. Все показанные методы строят индекс без LLM. Верхняя точка {{fusion-graph-blend-test|evidence_recall@10}} это граф со смесью кросс-энкодера. Метод с платным индексом попадёт на фронт, только если окажется выше пунктирной линии.</figcaption></figure>
 <div id="graph-llm">
 <p>Граф, где связи извлекает LLM, в этом отчёте не оценивается. Стенд считает его токены индекса отдельно, а <code>fusion</code> принимает его как ещё один поисковик.</p>
 </div>
