@@ -1,0 +1,215 @@
+{
+  "run": "graph-llm-summaries-dev",
+  "config": {
+    "retriever": "graph-llm",
+    "params": {
+      "summaries": "items"
+    },
+    "split": "dev",
+    "depth": 50,
+    "ks": [
+      4,
+      10
+    ],
+    "budgets": [
+      250,
+      500,
+      1000,
+      2000,
+      4000
+    ],
+    "chunk_size": 256,
+    "chunk_overlap": 48
+  },
+  "questions": {
+    "total": 511,
+    "answerable": 451,
+    "null": 60
+  },
+  "metrics": {
+    "overall": {
+      "evidence_recall@4": 0.3073,
+      "full_recall@4": 0.0554,
+      "hits@4": 0.6541,
+      "mrr@4": 0.2051,
+      "map@4": 0.1081,
+      "doc_recall@4": 0.446,
+      "evidence_recall@10": 0.5421,
+      "full_recall@10": 0.255,
+      "hits@10": 0.847,
+      "mrr@10": 0.236,
+      "map@10": 0.1795,
+      "doc_recall@10": 0.7047,
+      "evidence_recall@B250": 0.0063,
+      "evidence_recall@B500": 0.1994,
+      "evidence_recall@B1000": 0.3775,
+      "evidence_recall@B2000": 0.5281,
+      "evidence_recall@B4000": 0.6835
+    },
+    "by_type": {
+      "comparison_query": {
+        "evidence_recall@4": 0.3801,
+        "full_recall@4": 0.0819,
+        "hits@4": 0.7251,
+        "mrr@4": 0.2281,
+        "map@4": 0.1323,
+        "doc_recall@4": 0.5078,
+        "evidence_recall@10": 0.6238,
+        "full_recall@10": 0.3743,
+        "hits@10": 0.883,
+        "mrr@10": 0.2538,
+        "map@10": 0.2048,
+        "doc_recall@10": 0.7593,
+        "evidence_recall@B250": 0.0107,
+        "evidence_recall@B500": 0.2671,
+        "evidence_recall@B1000": 0.4786,
+        "evidence_recall@B2000": 0.614,
+        "evidence_recall@B4000": 0.7788
+      },
+      "inference_query": {
+        "evidence_recall@4": 0.2193,
+        "full_recall@4": 0.0123,
+        "hits@4": 0.5828,
+        "mrr@4": 0.182,
+        "map@4": 0.0761,
+        "doc_recall@4": 0.3497,
+        "evidence_recall@10": 0.454,
+        "full_recall@10": 0.1104,
+        "hits@10": 0.8221,
+        "mrr@10": 0.2211,
+        "map@10": 0.1505,
+        "doc_recall@10": 0.5982,
+        "evidence_recall@B250": 0.0,
+        "evidence_recall@B500": 0.1293,
+        "evidence_recall@B1000": 0.2745,
+        "evidence_recall@B2000": 0.4294,
+        "evidence_recall@B4000": 0.5884
+      },
+      "temporal_query": {
+        "evidence_recall@4": 0.3234,
+        "full_recall@4": 0.0769,
+        "hits@4": 0.6496,
+        "mrr@4": 0.2037,
+        "map@4": 0.1172,
+        "doc_recall@4": 0.49,
+        "evidence_recall@10": 0.5456,
+        "full_recall@10": 0.2821,
+        "hits@10": 0.8291,
+        "mrr@10": 0.2306,
+        "map@10": 0.1831,
+        "doc_recall@10": 0.7735,
+        "evidence_recall@B250": 0.0085,
+        "evidence_recall@B500": 0.198,
+        "evidence_recall@B1000": 0.3732,
+        "evidence_recall@B2000": 0.5399,
+        "evidence_recall@B4000": 0.6766
+      }
+    }
+  },
+  "null_detection": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "false_abstain_rate": 0.0
+  },
+  "tokens": {
+    "overall": {
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens@4": 709.7769,
+      "query_tokens@4": 709.7769,
+      "context_tokens@10": 2103.4501,
+      "query_tokens@10": 2103.4501,
+      "context_tokens@B250": 250.0,
+      "query_tokens@B250": 250.0,
+      "context_tokens@B500": 500.0,
+      "query_tokens@B500": 500.0,
+      "context_tokens@B1000": 1000.0,
+      "query_tokens@B1000": 1000.0,
+      "context_tokens@B2000": 2000.0,
+      "query_tokens@B2000": 2000.0,
+      "context_tokens@B4000": 4000.0,
+      "query_tokens@B4000": 4000.0
+    },
+    "by_type": {
+      "comparison_query": {
+        "retrieval_llm_tokens": 0.0,
+        "context_tokens@4": 697.1637,
+        "query_tokens@4": 697.1637,
+        "context_tokens@10": 2087.2222,
+        "query_tokens@10": 2087.2222,
+        "context_tokens@B250": 250.0,
+        "query_tokens@B250": 250.0,
+        "context_tokens@B500": 500.0,
+        "query_tokens@B500": 500.0,
+        "context_tokens@B1000": 1000.0,
+        "query_tokens@B1000": 1000.0,
+        "context_tokens@B2000": 2000.0,
+        "query_tokens@B2000": 2000.0,
+        "context_tokens@B4000": 4000.0,
+        "query_tokens@B4000": 4000.0
+      },
+      "inference_query": {
+        "retrieval_llm_tokens": 0.0,
+        "context_tokens@4": 731.5399,
+        "query_tokens@4": 731.5399,
+        "context_tokens@10": 2123.6012,
+        "query_tokens@10": 2123.6012,
+        "context_tokens@B250": 250.0,
+        "query_tokens@B250": 250.0,
+        "context_tokens@B500": 500.0,
+        "query_tokens@B500": 500.0,
+        "context_tokens@B1000": 1000.0,
+        "query_tokens@B1000": 1000.0,
+        "context_tokens@B2000": 2000.0,
+        "query_tokens@B2000": 2000.0,
+        "context_tokens@B4000": 4000.0,
+        "query_tokens@B4000": 4000.0
+      },
+      "null_query": {
+        "retrieval_llm_tokens": 0.0,
+        "context_tokens@4": 681.6667,
+        "query_tokens@4": 681.6667,
+        "context_tokens@10": 2088.8333,
+        "query_tokens@10": 2088.8333,
+        "context_tokens@B250": 250.0,
+        "query_tokens@B250": 250.0,
+        "context_tokens@B500": 500.0,
+        "query_tokens@B500": 500.0,
+        "context_tokens@B1000": 1000.0,
+        "query_tokens@B1000": 1000.0,
+        "context_tokens@B2000": 2000.0,
+        "query_tokens@B2000": 2000.0,
+        "context_tokens@B4000": 4000.0,
+        "query_tokens@B4000": 4000.0
+      },
+      "temporal_query": {
+        "retrieval_llm_tokens": 0.0,
+        "context_tokens@4": 712.3077,
+        "query_tokens@4": 712.3077,
+        "context_tokens@10": 2106.5897,
+        "query_tokens@10": 2106.5897,
+        "context_tokens@B250": 250.0,
+        "query_tokens@B250": 250.0,
+        "context_tokens@B500": 500.0,
+        "query_tokens@B500": 500.0,
+        "context_tokens@B1000": 1000.0,
+        "query_tokens@B1000": 1000.0,
+        "context_tokens@B2000": 2000.0,
+        "query_tokens@B2000": 2000.0,
+        "context_tokens@B4000": 4000.0,
+        "query_tokens@B4000": 4000.0
+      }
+    }
+  },
+  "index_cost": {
+    "index_llm_prompt_tokens": 425889,
+    "index_llm_completion_tokens": 161184,
+    "index_embedding_tokens": 0
+  },
+  "timing": {
+    "index_seconds": 3680.04,
+    "latency_ms_mean": 20.7,
+    "latency_ms_p50": 20.7,
+    "latency_ms_p95": 21.4
+  }
+}
