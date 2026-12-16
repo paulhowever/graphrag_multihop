@@ -20,6 +20,7 @@ TASK = "graph-llm"
 SHARES = {"none": 0.0, "skeleton": 0.2, "full": 1.0}
 SUMMARIES = 100
 TOKEN_LIMIT = 5_000_000
+PATIENCE = 6 * 3600.0
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,7 @@ def build_index(
     tokens: int = TOKEN_LIMIT,
     top: int = SUMMARIES,
 ) -> Index:
+    ctx.llm.patience = PATIENCE
     started = time.perf_counter()
     units = ordered_units(build_units(ctx.articles, ctx.table.chunks))
     chosen = units[: round(share_of(variant) * len(units))]

@@ -14,7 +14,7 @@ from mhrag.config import ROOT, load_env
 from mhrag.tokens import count_tokens
 
 MAX_IN_FLIGHT = 2
-PATIENCE = 3600.0
+PATIENCE = 120.0
 FIRST_PAUSE = 2.0
 MAX_PAUSE = 60.0
 REQUEST_TIMEOUT = 300.0
@@ -130,7 +130,7 @@ class LLMClient:
         self._transport = transport
         self._lock = threading.Lock()
         self._slots = threading.Semaphore(max_in_flight)
-        self._patience = patience
+        self.patience = patience
         self._sleep = sleep
 
     @classmethod
@@ -174,7 +174,7 @@ class LLMClient:
                     completion = self._transport(self.model, messages, **params)
                     return replace(completion, seconds=time.perf_counter() - started)
             except TemporaryFailure as failure:
-                if waited >= self._patience:
+                if waited >= self.patience:
                     raise
                 delay = max(pause, failure.retry_after) * random.uniform(1.0, 1.3)
                 waited += delay
