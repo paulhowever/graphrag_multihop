@@ -66,6 +66,12 @@ MIXES = [
     ("fusion-dense-rerank-dev", "dense, затем кросс-энкодер"),
 ]
 
+ANSWERS = [
+    ("e2e-bm25-header-k10-plain-dev-150", "BM25, 10 чанков, простой промпт", "#a3a3a3"),
+    ("e2e-graph-B1000-plain-dev-150", "граф + сжатие, простой промпт", "#9dc8f7"),
+    ("e2e-graph-B1000-reason-dev-150", "граф + сжатие, разбор по изданиям", "#257de0"),
+]
+
 
 @dataclass(frozen=True)
 class Point:
@@ -349,6 +355,29 @@ def types_chart(runs: dict[str, dict], folder: Path) -> None:
     save(figure, "types", folder)
 
 
+def answers_chart(folder: Path, target: Path) -> None:
+    found = [(folder / f"{run}.json", name, color) for run, name, color in ANSWERS]
+    if not all(path.exists() for path, _, _ in found):
+        return
+    kinds = {**TYPES, "null_query": "null"}
+    figure, axes = plt.subplots(figsize=(7.2, 2.3))
+    width = 0.8 / len(found)
+    for number, (path, name, color) in enumerate(found):
+        groups = json.loads(path.read_text(encoding="utf-8"))["by_type"]
+        places = [n + (number - (len(found) - 1) / 2) * width for n in range(len(kinds))]
+        values = [groups[kind]["accuracy"] for kind in kinds]
+        axes.bar(places, values, width * 0.92, color=color, label=name)
+        for x, y in zip(places, values, strict=True):
+            write(axes, f"{y:.2f}", (x, y), (0, 6), ha="center")
+    axes.set_xticks(range(len(kinds)), kinds.values(), color=INK)
+    axes.set_ylim(0, 1.1)
+    axes.set_yticks([0, 0.25, 0.5, 0.75, 1])
+    axes.grid(True, axis="y")
+    axes.set_ylabel("доля верных ответов")
+    axes.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncols=len(found), fontsize=8)
+    save(figure, "answers", target)
+
+
 def main() -> None:
     style()
     test, dev, pairs = load_runs(RESULTS_DIR, "test"), load_runs(RESULTS_DIR, "dev"), intervals(RESULTS_DIR)
@@ -357,6 +386,7 @@ def main() -> None:
     ablation_chart(dev, pairs, CHARTS_DIR)
     fusion_chart(pairs, CHARTS_DIR)
     types_chart(test, CHARTS_DIR)
+    answers_chart(RESULTS_DIR, CHARTS_DIR)
     print("фронт Парето по токенам запроса:")
     for point in best:
         print(f"  {point.x:7.0f}  {point.y:.3f}  {point.run} {point.level}")

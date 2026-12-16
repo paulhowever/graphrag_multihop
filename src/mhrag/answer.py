@@ -55,7 +55,7 @@ PROMPTS = {
         max_tokens=256,
     ),
 }
-DEFAULT_PROMPT = "plain"
+DEFAULT_PROMPT = "reason"
 
 
 @dataclass(frozen=True)
@@ -66,6 +66,7 @@ class Answer:
     cached: bool = False
     abstained: bool = False
     finish_reason: str | None = None
+    reasoning: str = ""
 
 
 def pack(items: Sequence[Item], budget: int | None) -> list[Item]:
@@ -135,9 +136,10 @@ def chat_with_retry(
     raise RuntimeError("недостижимо")
 
 
-def clean_answer(text: str) -> str:
+def split_reply(text: str) -> tuple[str, str]:
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
-    return text.rsplit("Answer:", 1)[-1].strip(" *\n")
+    reasoning, _, final = text.rpartition("Answer:")
+    return reasoning.strip(" *\n"), final.strip(" *\n")
 
 
 def answer(
@@ -154,12 +156,14 @@ def answer(
         return Answer(ABSTAIN_ANSWER, abstained=True)
     messages = [{"role": "user", "content": build_prompt(query, retrieval.items, budget, prompt, labels)}]
     reply = chat_with_retry(llm, messages, sleep=sleep, max_tokens=max_tokens or PROMPTS[prompt].max_tokens)
+    reasoning, final = split_reply(reply.text)
     return Answer(
-        text=clean_answer(reply.text),
+        text=final,
         answer_prompt_tokens=reply.prompt_tokens,
         answer_completion_tokens=reply.completion_tokens,
         cached=reply.cached,
         finish_reason=reply.finish_reason,
+        reasoning=reasoning,
     )
 
 

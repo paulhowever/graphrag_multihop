@@ -70,7 +70,7 @@ def test_other_errors_are_raised(tmp_path, retrieval):
 
 def test_budget_cuts_context():
     items = [Item("word " * 300, 0, 1.0), Item("tail sentence", 1, 0.5)]
-    prompt = build_prompt("Who?", items, budget=50)
+    prompt = build_prompt("Who?", items, budget=50, prompt="plain")
     assert "tail sentence" not in prompt
     assert count_tokens(prompt) < 120
 
@@ -113,5 +113,5 @@ def test_labels_are_paid_for(tmp_path, retrieval):
 def test_final_answer_is_taken_after_reasoning(tmp_path, retrieval):
     transport = Transport("The Verge says so. Wired disagrees.\nAnswer: No")
     reply = answer(client(tmp_path, transport), "Q?", retrieval, prompt="reason", labels=LABELS)
-    assert reply.text == "No"
+    assert reply.text == "No" and reply.reasoning == "The Verge says so. Wired disagrees."
     assert reply.answer_completion_tokens == count_tokens(transport.text)

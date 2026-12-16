@@ -1,10 +1,14 @@
 import argparse
 import json
 import random
+import shlex
 import sys
+import tempfile
 import textwrap
+import threading
 import time
 from collections import defaultdict
+from collections.abc import Callable
 from pathlib import Path
 
 from mhrag.answer import DEFAULT_PROMPT, PROMPTS, answer, article_labels, is_correct, pack
@@ -12,6 +16,7 @@ from mhrag.chunking import build_chunks
 from mhrag.cli import parse_param
 from mhrag.config import ARTIFACTS_DIR, RESULTS_DIR
 from mhrag.data import Question, load_articles, load_questions
+from mhrag.llm import LLMClient
 from mhrag.protocol import Retrieval
 from mhrag.registry import BuildContext, build_retriever
 from mhrag.retrievers.null_gate import NullGate
@@ -20,6 +25,7 @@ from mhrag.tokens import build_context, count_tokens
 
 DEFAULT_PARAMS = ["base=compress", "base.base=graph-nlp", "base.weight=0.5"]
 TOKEN_FIELDS = ("retrieval_llm_tokens", "context_tokens", "answer_prompt_tokens", "answer_completion_tokens")
+LOCAL = "LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:3b LLM_API_KEY=local"
 GRAPH_CHAIN = {"base": "compress", "base.base": "graph-nlp", "base.weight": 0.5}
 SAMPLE_SYSTEMS = {
     "bm25-header-k10": ("bm25", {"header": True}, 10, None),
@@ -42,6 +48,25 @@ def find_gate(retriever) -> NullGate | None:
     return None
 
 
+def within(seconds: float, call: Callable):
+    outcome = {}
+
+    def work() -> None:
+        try:
+            outcome["value"] = call()
+        except Exception as error:
+            outcome["error"] = error
+
+    worker = threading.Thread(target=work, daemon=True)
+    worker.start()
+    worker.join(seconds)
+    if worker.is_alive():
+        raise TimeoutError(f"нет ответа за {seconds:.0f} с")
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["value"]
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="живой прогон одного вопроса")
     parser.add_argument("question", nargs="?", help="текст вопроса")
@@ -52,6 +77,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--budget", type=int, default=1000, help="бюджет контекста в токенах, 0 без обрезки")
     parser.add_argument("--depth", type=int, default=300)
     parser.add_argument("--show", type=int, default=8, help="сколько элементов напечатать")
+    parser.add_argument("--wait", type=float, default=60, help="сколько секунд ждать генератор")
+    parser.add_argument("--fresh", action="store_true", help="спросить генератор заново, минуя кэш ответов")
     parser.add_argument("--no-llm", action="store_true", help="не вызывать генератор")
     parser.add_argument("--task", default="fusion-report")
     parser.add_argument("--sample", type=int, help="сквозной прогон на выборке такого размера")
@@ -229,8 +256,19 @@ def main() -> None:
         print("Ответ: генератор не вызывался")
     else:
         trimmed = Retrieval(items, result.retrieval_llm_tokens, result.abstain)
-        reply = answer(ctx.llm, query, trimmed, budget, prompt=args.prompt, labels=article_labels(articles))
-        print(f"Ответ: {reply.text}{' (из кэша)' if reply.cached else ''}")
+        labels = article_labels(articles)
+        llm = LLMClient.from_env(Path(tempfile.mkdtemp())) if args.fresh else ctx.llm
+        try:
+            reply = within(
+                args.wait, lambda: answer(llm, query, trimmed, budget, prompt=args.prompt, labels=labels)
+            )
+            if reply.reasoning:
+                print(f"Разбор: {reply.reasoning}")
+            print(f"Ответ: {reply.text}{' (из кэша)' if reply.cached else ''}")
+        except Exception as error:
+            reply = None
+            print(f"Ответ: генератор недоступен ({type(error).__name__}), поиск выше от него не зависит")
+            print(f"Запасной вариант: {LOCAL} uv run python {shlex.join(sys.argv)}")
     if question:
         match = reply is not None and is_correct(reply.text, question.answer)
         verdict = "" if reply is None else f", совпадает: {'да' if match else 'нет'}"
