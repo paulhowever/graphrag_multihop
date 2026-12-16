@@ -1,3 +1,4 @@
+import time
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -35,10 +36,11 @@ class LexicalScorer:
 
         from mhrag.retrievers.bm25 import tokenize
 
+        started = time.perf_counter()
         self.tokenize = tokenize
         self.index = bm25s.BM25(k1=0.9, b=0.75)
         self.index.index(tokenize(sentence_texts(ctx, header)), show_progress=False)
-        self.index_cost = IndexCost()
+        self.index_cost = IndexCost(seconds=time.perf_counter() - started)
 
     def score(self, query: str, indices: Sequence[int]) -> np.ndarray:
         known = [token for token in self.tokenize([query])[0] if token in self.index.vocab_dict]
