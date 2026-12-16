@@ -90,6 +90,8 @@ def test_parser_forgives_bullets_unknown_types_and_times():
     assert triples[0] == Triple("A B", "PER", "met", "C D", "ORG")
     assert (triples[1].object, triples[1].object_type) == ("10:30", "OTHER")
     assert triples[2].object_type == "OTHER"
+    bare = parse_triples("Taylor Swift PER | knows | Trade Event")
+    assert bare == [Triple("Taylor Swift", "PER", "knows", "Trade Event", "OTHER")]
 
 
 def test_repeats_are_removed_and_last_line_of_truncated_answer_is_dropped():

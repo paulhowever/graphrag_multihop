@@ -20,7 +20,8 @@ Rules:
 - Keep amounts, dates and scores that belong to a named entity.
 - At most 24 lines. No numbering, no comments, no repeats."""
 BULLET = re.compile(r"^\s*(?:[-*•]+|\d+[.)])\s+")
-TYPED = re.compile(rf"^(.*?)\s*[:(]\s*({'|'.join(TYPES)})\)?$", re.IGNORECASE)
+KINDS = "|".join(TYPES)
+TYPED = re.compile(rf"^(.*?)(?:\s*[:(]\s*((?i:{KINDS}))\)?|\s+({KINDS}))$")
 MAX_NAME = 80
 
 
@@ -76,7 +77,7 @@ def build_messages(article: Article, unit: Unit) -> list[dict]:
 def parse_node(text: str) -> tuple[str, str] | None:
     text = text.strip().strip("*`").strip()
     match = TYPED.match(text)
-    name, kind = (match.group(1), match.group(2).upper()) if match else (text, "OTHER")
+    name, kind = (match.group(1), (match.group(2) or match.group(3)).upper()) if match else (text, "OTHER")
     name = " ".join(name.strip(" \"'“”‘’.,;:").split())
     if not name or len(name) > MAX_NAME or not re.search(r"\w", name):
         return None
