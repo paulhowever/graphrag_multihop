@@ -1,0 +1,176 @@
+{
+  "samples": 10000,
+  "seed": 42,
+  "pairs": [
+    {
+      "run": "graph-nlp-test",
+      "metric": "evidence_recall@10",
+      "baseline": "rerank-header=True-test",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 1804,
+      "difference": 0.0942,
+      "low": 0.0809,
+      "high": 0.1076
+    },
+    {
+      "run": "graph-nlp-test",
+      "metric": "evidence_recall@10",
+      "baseline": "bm25-header=True-test",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 1804,
+      "difference": 0.114,
+      "low": 0.1014,
+      "high": 0.1265
+    },
+    {
+      "run": "fusion-bm25-equal-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": -0.0484,
+      "low": -0.0673,
+      "high": -0.0301
+    },
+    {
+      "run": "fusion-dense-equal-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": -0.0922,
+      "low": -0.1164,
+      "high": -0.0682
+    },
+    {
+      "run": "fusion-both-equal-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": -0.0815,
+      "low": -0.1033,
+      "high": -0.0597
+    },
+    {
+      "run": "fusion-bm25-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": 0.0,
+      "low": -0.0017,
+      "high": 0.0017
+    },
+    {
+      "run": "fusion-dense-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": 0.0024,
+      "low": -0.0055,
+      "high": 0.0105
+    },
+    {
+      "run": "fusion-both-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": 0.0031,
+      "low": -0.0041,
+      "high": 0.0105
+    },
+    {
+      "run": "fusion-bm25-equal-test",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-test",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 1804,
+      "difference": -0.0224,
+      "low": -0.0306,
+      "high": -0.0141
+    },
+    {
+      "run": "graph-nlp-without-clauses-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": -0.0737,
+      "low": -0.0939,
+      "high": -0.0532
+    },
+    {
+      "run": "graph-nlp-without-sources-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": -0.0534,
+      "low": -0.0704,
+      "high": -0.0368
+    },
+    {
+      "run": "graph-nlp-without-words-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": -0.044,
+      "low": -0.0617,
+      "high": -0.0264
+    },
+    {
+      "run": "graph-nlp-without-coverage-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": -0.014,
+      "low": -0.0279,
+      "high": -0.0006
+    },
+    {
+      "run": "graph-nlp-without-dates-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": -0.0041,
+      "low": -0.0129,
+      "high": 0.0044
+    },
+    {
+      "run": "graph-nlp-step6-bridge-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": -0.0035,
+      "low": -0.0129,
+      "high": 0.0059
+    },
+    {
+      "run": "graph-nlp-without-bridge-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": -0.0157,
+      "low": -0.0261,
+      "high": -0.0057
+    },
+    {
+      "run": "graph-nlp-ppr-only-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "bm25-header=True-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": -0.0059,
+      "low": -0.0255,
+      "high": 0.0133
+    }
+  ]
+}

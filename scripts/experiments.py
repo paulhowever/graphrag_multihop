@@ -28,9 +28,13 @@ DEV = {
     "fusion-graph-compress-dev": ("compress", {"base": "graph-nlp", "weight": 0.5}, DEEP),
     "fusion-final-dev": ("null-gate", CHAIN, DEEP),
 }
+BLEND = {**RERANKED, "rerank_weight": 0.5, "k0": 10}
 RERANK = {
     "fusion-graph-rerank-dev": ("fusion", {**GRAPH, **RERANKED}, None),
     "fusion-dense-rerank-dev": ("fusion", {**DENSE, **RERANKED}, None),
+    "fusion-graph-blend-dev": ("fusion", {**GRAPH, **BLEND}, None),
+    "fusion-dense-blend-dev": ("fusion", {**DENSE, **BLEND}, None),
+    "fusion-graph-blend-test": ("fusion", {**GRAPH, **BLEND}, None),
 }
 TEST = {
     "fusion-bm25-equal-test": ("fusion", {"parts": "graph-nlp,bm25", "bm25.header": True}, None),
