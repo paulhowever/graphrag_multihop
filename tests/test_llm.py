@@ -236,3 +236,25 @@ def test_refusal_pauses_every_thread(tmp_path):
     llm.chat(MESSAGES, stage="a", max_tokens=1)
     assert len(pauses) == 2
     assert all(pause > 50 for pause in pauses)
+
+
+def test_after_refusal_requests_go_one_by_one(tmp_path):
+    lock, active, peak, refused = threading.Lock(), [0], [0], [False]
+
+    def strict(model, messages, **params):
+        with lock:
+            if not refused[0]:
+                refused[0] = True
+                raise TemporaryFailure("429")
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+        time.sleep(0.01)
+        with lock:
+            active[0] -= 1
+        return Completion(text="ok")
+
+    llm = LLMClient("m1", tmp_path, strict, sleep=lambda _: None)
+    llm.chat(MESSAGES, stage="a")
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda n: llm.chat(MESSAGES, stage="a", max_tokens=n), range(1, 9)))
+    assert peak[0] == 1

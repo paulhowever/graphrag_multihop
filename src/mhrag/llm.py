@@ -6,6 +6,7 @@ import threading
 import time
 from collections import defaultdict
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass, replace
 from functools import cached_property
 from pathlib import Path
@@ -18,6 +19,7 @@ PATIENCE = 120.0
 FIRST_PAUSE = 2.0
 MAX_PAUSE = 60.0
 COOLDOWN = 1.5
+SOLO_PERIOD = 300.0
 REQUEST_TIMEOUT = 300.0
 TEMPORARY_STATUSES = {408, 409, 429}
 
@@ -136,6 +138,8 @@ class LLMClient:
         self._sleep = sleep
         self._cooldown = cooldown
         self._resume_at = 0.0
+        self._solo = threading.Lock()
+        self._solo_until = 0.0
 
     @classmethod
     def from_env(
@@ -175,8 +179,9 @@ class LLMClient:
             quiet = self._resume_at - time.monotonic()
             if quiet > 0:
                 self._sleep(quiet)
+            solo = self._solo if time.monotonic() < self._solo_until else nullcontext()
             try:
-                with self._slots:
+                with solo, self._slots:
                     started = time.perf_counter()
                     completion = self._transport(self.model, messages, **params)
                     seconds = time.perf_counter() - started
@@ -192,6 +197,7 @@ class LLMClient:
                 with self._lock:
                     self.usage[stage].retries += 1
                     self._resume_at = max(self._resume_at, time.monotonic() + delay)
+                    self._solo_until = self._resume_at + SOLO_PERIOD
 
     def _record(self, stage: str, reply: Reply, completion: Completion) -> None:
         with self._lock:
