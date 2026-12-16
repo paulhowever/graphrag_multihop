@@ -81,3 +81,37 @@ def test_answer_matching():
     assert is_correct("It was Sam Altman.", "Sam Altman")
     assert is_correct("Insufficient information.", ABSTAIN_ANSWER)
     assert not is_correct("Sam", "Sam Altman")
+
+
+LABELS = {0: "The Verge, 2023-10-01", 1: "Wired, 2023-10-02"}
+
+
+def test_opposite_word_is_not_a_match():
+    assert not is_correct("Inconsistent", "Consistent")
+    assert is_correct("They were consistent.", "Consistent")
+
+
+def test_labelled_prompt_groups_items_by_article():
+    items = [Item("First fact.", 0, 1.0), Item("Other fact.", 1, 0.9), Item("Second fact.", 0, 0.8)]
+    prompt = build_prompt("Did The Verge agree?", items, prompt="sources", labels=LABELS)
+    assert prompt.count("The Verge, 2023-10-01") == 1
+    assert prompt.index("First fact.") < prompt.index("Second fact.") < prompt.index("Wired, 2023-10-02")
+    assert prompt.index("Wired, 2023-10-02") < prompt.index("Other fact.")
+
+
+def test_items_without_article_are_kept_in_labelled_prompt():
+    prompt = build_prompt("Q?", [Item("Summary of a community.", None, 1.0)], prompt="sources", labels=LABELS)
+    assert "Summary of a community." in prompt
+
+
+def test_labels_are_paid_for(tmp_path, retrieval):
+    plain = answer(client(tmp_path, Transport()), "Q?", retrieval, prompt="plain")
+    labelled = answer(client(tmp_path, Transport()), "Q?", retrieval, prompt="sources", labels=LABELS)
+    assert labelled.answer_prompt_tokens > plain.answer_prompt_tokens
+
+
+def test_final_answer_is_taken_after_reasoning(tmp_path, retrieval):
+    transport = Transport("The Verge says so. Wired disagrees.\nAnswer: No")
+    reply = answer(client(tmp_path, transport), "Q?", retrieval, prompt="reason", labels=LABELS)
+    assert reply.text == "No"
+    assert reply.answer_completion_tokens == count_tokens(transport.text)

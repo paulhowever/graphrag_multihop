@@ -1,20 +1,61 @@
 import re
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
+from mhrag.data import Article
 from mhrag.llm import LLMClient
 from mhrag.protocol import Item, Retrieval
 from mhrag.tokens import SEPARATOR, build_context, count_tokens, truncate
 
 ABSTAIN_ANSWER = "Insufficient information."
 STAGE = "answer"
-MAX_TOKENS = 48
-INSTRUCTION = (
+
+
+@dataclass(frozen=True)
+class Prompt:
+    instruction: str
+    labelled: bool = False
+    max_tokens: int = 48
+
+
+BRIEF = "Reply with the answer only: a name, a short phrase, or Yes/No. "
+BY_SOURCE = (
     "Answer the question using only the news excerpts below. "
-    "Reply with the answer only: a name, a short phrase, or Yes/No. "
-    f"If the excerpts do not contain the answer, reply exactly: {ABSTAIN_ANSWER}"
+    "They are grouped by article; each group starts with its publication and date. "
 )
+PROMPTS = {
+    "plain": Prompt(
+        "Answer the question using only the news excerpts below. "
+        + BRIEF
+        + f"If the excerpts do not contain the answer, reply exactly: {ABSTAIN_ANSWER}"
+    ),
+    "sources": Prompt(
+        BY_SOURCE + BRIEF + f"If the excerpts do not contain the answer, reply exactly: {ABSTAIN_ANSWER}",
+        labelled=True,
+    ),
+    "decide": Prompt(
+        BY_SOURCE
+        + BRIEF
+        + "If the question compares articles or asks whether something changed or stayed consistent, "
+        "judge each claim against the excerpts of the named publication and commit to Yes or No: "
+        "Yes only if every part of the question holds, otherwise No. "
+        f"Reply exactly {ABSTAIN_ANSWER} only if the excerpts have nothing about the people, "
+        "companies or events in the question.",
+        labelled=True,
+    ),
+    "reason": Prompt(
+        BY_SOURCE
+        + "First write one short sentence per named publication: what its excerpts say on the question. "
+        "Then write a last line in the form 'Answer: ...' with a name, a short phrase, or Yes/No. "
+        "For a question that compares articles or asks about a change, commit to Yes or No. "
+        f"Write 'Answer: {ABSTAIN_ANSWER}' only if the excerpts have nothing about the people, "
+        "companies or events in the question.",
+        labelled=True,
+        max_tokens=256,
+    ),
+}
+DEFAULT_PROMPT = "plain"
 
 
 @dataclass(frozen=True)
@@ -43,9 +84,33 @@ def pack(items: Sequence[Item], budget: int | None) -> list[Item]:
     return packed
 
 
-def build_prompt(query: str, items: Sequence[Item], budget: int | None = None) -> str:
-    context = build_context(pack(items, budget))
-    return f"{INSTRUCTION}\n\nExcerpts:\n{context}\n\nQuestion: {query}\nAnswer:"
+def article_labels(articles: Iterable[Article]) -> dict[int, str]:
+    return {article.doc_id: f"{article.source}, {article.published_at[:10]}" for article in articles}
+
+
+def group_by_article(items: Sequence[Item], labels: Mapping[int, str]) -> str:
+    groups: dict[int | None, list[str]] = {}
+    for item in items:
+        groups.setdefault(item.doc_id, []).append(item.text)
+    blocks = []
+    for doc_id, texts in groups.items():
+        header = [f"[{labels[doc_id]}]"] if doc_id in labels else []
+        blocks.append("\n".join([*header, *texts]))
+    return SEPARATOR.join(blocks)
+
+
+def build_prompt(
+    query: str,
+    items: Sequence[Item],
+    budget: int | None = None,
+    prompt: str = DEFAULT_PROMPT,
+    labels: Mapping[int, str] | None = None,
+) -> str:
+    chosen = PROMPTS[prompt]
+    packed = pack(items, budget)
+    context = group_by_article(packed, labels or {}) if chosen.labelled else build_context(packed)
+    ending = "" if prompt == "reason" else "\nAnswer:"
+    return f"{chosen.instruction}\n\nExcerpts:\n{context}\n\nQuestion: {query}{ending}"
 
 
 def is_rate_limit(error: Exception) -> bool:
@@ -55,7 +120,7 @@ def is_rate_limit(error: Exception) -> bool:
 def chat_with_retry(
     llm: LLMClient,
     messages: list[dict],
-    attempts: int = 8,
+    attempts: int = 12,
     wait: float = 5.0,
     sleep: Callable[[float], None] = time.sleep,
     **params,
@@ -72,7 +137,7 @@ def chat_with_retry(
 
 def clean_answer(text: str) -> str:
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
-    return text.removeprefix("Answer:").strip()
+    return text.rsplit("Answer:", 1)[-1].strip(" *\n")
 
 
 def answer(
@@ -80,13 +145,15 @@ def answer(
     query: str,
     retrieval: Retrieval,
     budget: int | None = None,
-    max_tokens: int = MAX_TOKENS,
+    prompt: str = DEFAULT_PROMPT,
+    labels: Mapping[int, str] | None = None,
+    max_tokens: int | None = None,
     sleep: Callable[[float], None] = time.sleep,
 ) -> Answer:
     if retrieval.abstain or not retrieval.items:
         return Answer(ABSTAIN_ANSWER, abstained=True)
-    messages = [{"role": "user", "content": build_prompt(query, retrieval.items, budget)}]
-    reply = chat_with_retry(llm, messages, sleep=sleep, max_tokens=max_tokens)
+    messages = [{"role": "user", "content": build_prompt(query, retrieval.items, budget, prompt, labels)}]
+    reply = chat_with_retry(llm, messages, sleep=sleep, max_tokens=max_tokens or PROMPTS[prompt].max_tokens)
     return Answer(
         text=clean_answer(reply.text),
         answer_prompt_tokens=reply.prompt_tokens,
@@ -106,4 +173,4 @@ def is_correct(prediction: str, gold: str) -> bool:
         return False
     if expected in {"yes", "no"}:
         return predicted.split(" ")[:1] == [expected]
-    return expected in predicted
+    return f" {expected}" in f" {predicted}"

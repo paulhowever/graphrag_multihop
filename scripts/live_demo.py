@@ -5,11 +5,12 @@ import sys
 import textwrap
 import time
 from collections import defaultdict
+from pathlib import Path
 
-from mhrag.answer import answer, is_correct, pack
+from mhrag.answer import DEFAULT_PROMPT, PROMPTS, answer, article_labels, is_correct, pack
 from mhrag.chunking import build_chunks
 from mhrag.cli import parse_param
-from mhrag.config import ARTIFACTS_DIR
+from mhrag.config import ARTIFACTS_DIR, RESULTS_DIR
 from mhrag.data import Question, load_articles, load_questions
 from mhrag.protocol import Retrieval
 from mhrag.registry import BuildContext, build_retriever
@@ -17,16 +18,19 @@ from mhrag.retrievers.null_gate import NullGate
 from mhrag.split import select
 from mhrag.tokens import build_context, count_tokens
 
-DEFAULT_PARAMS = ["base=compress", "base.base=bm25", "base.base.header=true"]
+DEFAULT_PARAMS = ["base=compress", "base.base=graph-nlp", "base.weight=0.5"]
 TOKEN_FIELDS = ("retrieval_llm_tokens", "context_tokens", "answer_prompt_tokens", "answer_completion_tokens")
+GRAPH_CHAIN = {"base": "compress", "base.base": "graph-nlp", "base.weight": 0.5}
 SAMPLE_SYSTEMS = {
     "bm25-header-k10": ("bm25", {"header": True}, 10, None),
-    "null-gate-compress-B1000": (
+    "bm25-compress-B1000": (
         "null-gate",
         {"base": "compress", "base.base": "bm25", "base.base.header": True},
         None,
         1000,
     ),
+    "graph-B1000": ("null-gate", GRAPH_CHAIN, None, 1000),
+    "graph-nogate-B1000": ("compress", {"base": "graph-nlp", "weight": 0.5}, None, 1000),
 }
 
 
@@ -45,13 +49,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--retriever", default="null-gate")
     parser.add_argument("--param", type=parse_param, action="append", default=None, metavar="ИМЯ=ЗНАЧЕНИЕ")
     parser.add_argument("--k", type=int, default=None, help="сколько элементов отдать генератору")
-    parser.add_argument("--budget", type=int, default=500, help="бюджет контекста в токенах, 0 без обрезки")
+    parser.add_argument("--budget", type=int, default=1000, help="бюджет контекста в токенах, 0 без обрезки")
     parser.add_argument("--depth", type=int, default=300)
     parser.add_argument("--show", type=int, default=8, help="сколько элементов напечатать")
     parser.add_argument("--no-llm", action="store_true", help="не вызывать генератор")
-    parser.add_argument("--task", default="query-econ")
+    parser.add_argument("--task", default="fusion-report")
     parser.add_argument("--sample", type=int, help="сквозной прогон на выборке такого размера")
     parser.add_argument("--split", default="dev")
+    parser.add_argument("--system", choices=list(SAMPLE_SYSTEMS), default="graph-B1000")
+    parser.add_argument("--types", help="типы вопросов выборки через запятую, например temporal_query")
+    parser.add_argument("--prompt", choices=list(PROMPTS), default=DEFAULT_PROMPT)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     if args.sample:
@@ -73,61 +80,101 @@ def stratified(questions: list[Question], size: int, seed: int) -> list[Question
     return sorted(chosen, key=lambda question: question.qid)
 
 
+def sample_name(args: argparse.Namespace) -> str:
+    return f"e2e-{args.system}-{args.prompt}-{args.split}-{args.sample}"
+
+
+def read_rows(path: Path) -> dict[int, dict]:
+    if not path.exists():
+        return {}
+    return {row["qid"]: row for row in map(json.loads, path.read_text("utf-8").splitlines())}
+
+
 def run_sample(args: argparse.Namespace) -> None:
     articles = load_articles()
     ctx = BuildContext(articles, build_chunks(articles), ARTIFACTS_DIR / args.task)
+    labels = article_labels(articles)
     questions = stratified(select(load_questions(), args.split), args.sample, args.seed)
-    rows = []
-    for system, (name, params, k, budget) in SAMPLE_SYSTEMS.items():
-        retriever = build_retriever(name, ctx, params)
-        for number, question in enumerate(questions, start=1):
-            result = retriever.retrieve(question.query, k or args.depth)
-            reply = answer(ctx.llm, question.query, result, budget)
-            context = 0 if result.abstain else count_tokens(build_context(pack(result.items, budget)))
-            rows.append(
-                {
-                    "system": system,
-                    "qid": question.qid,
-                    "question_type": question.question_type,
-                    "abstain": result.abstain,
-                    "answer": reply.text,
-                    "gold": question.answer,
-                    "correct": is_correct(reply.text, question.answer),
-                    "retrieval_llm_tokens": result.retrieval_llm_tokens,
-                    "context_tokens": context,
-                    "answer_prompt_tokens": reply.answer_prompt_tokens,
-                    "answer_completion_tokens": reply.answer_completion_tokens,
-                    "cached": reply.cached,
-                }
-            )
-            progress = f"{number}/{len(questions)} qid={question.qid} ok={rows[-1]['correct']}"
-            print(system, progress, flush=True)
-    summary = summarize_sample(rows)
-    target = ARTIFACTS_DIR / args.task / f"e2e-sample-{args.split}-{args.sample}.json"
-    target.write_text(json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=1), "utf-8")
+    types = args.types.split(",") if args.types else sorted({q.question_type for q in questions})
+    name, params, k, budget = SAMPLE_SYSTEMS[args.system]
+    retriever = build_retriever(name, ctx, params)
+    path = ARTIFACTS_DIR / args.task / f"{sample_name(args)}.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    done = read_rows(path)
+    chosen = [question for question in questions if question.question_type in types]
+    for number, question in enumerate(chosen, start=1):
+        if question.qid in done:
+            continue
+        result = retriever.retrieve(question.query, k or args.depth)
+        reply = answer(ctx.llm, question.query, result, budget, prompt=args.prompt, labels=labels)
+        row = {
+            "qid": question.qid,
+            "question_type": question.question_type,
+            "abstain": result.abstain,
+            "answer": reply.text,
+            "gold": question.answer,
+            "retrieval_llm_tokens": result.retrieval_llm_tokens,
+            "context_tokens": 0
+            if result.abstain
+            else count_tokens(build_context(pack(result.items, budget))),
+            "answer_prompt_tokens": reply.answer_prompt_tokens,
+            "answer_completion_tokens": reply.answer_completion_tokens,
+            "finish_reason": reply.finish_reason,
+        }
+        done[question.qid] = row
+        with path.open("a", encoding="utf-8") as file:
+            file.write(json.dumps(row, ensure_ascii=False) + "\n")
+        print(
+            f"{number}/{len(chosen)} qid={question.qid} {reply.text[:60]!r} / {question.answer}", flush=True
+        )
+    rows = [done[question.qid] for question in chosen]
+    summary = {
+        "run": sample_name(args),
+        "config": {
+            "system": args.system,
+            "retriever": name,
+            "params": params,
+            "k": k,
+            "budget": budget,
+            "prompt": args.prompt,
+            "model": ctx.llm.model,
+            "split": args.split,
+            "sample": args.sample,
+            "seed": args.seed,
+        },
+        **summarize_sample(rows),
+    }
     print(json.dumps(summary, ensure_ascii=False, indent=1))
-    print(target)
+    if not args.types:
+        target = RESULTS_DIR / f"{summary['run']}.json"
+        target.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", "utf-8")
+        print(target)
 
 
 def summarize_sample(rows: list[dict]) -> dict:
-    summary = {}
-    for system in dict.fromkeys(row["system"] for row in rows):
-        own = [row for row in rows if row["system"] == system]
-        groups = defaultdict(list)
-        for row in own:
-            groups[row["question_type"]].append(row["correct"])
-        tokens = {name: round(sum(row[name] for row in own) / len(own), 1) for name in TOKEN_FIELDS}
-        spent = ("retrieval_llm_tokens", "answer_prompt_tokens", "answer_completion_tokens")
-        tokens["total_tokens"] = round(sum(tokens[name] for name in spent), 1)
-        summary[system] = {
-            "questions": len(own),
-            "accuracy": round(sum(row["correct"] for row in own) / len(own), 4),
-            "accuracy_by_type": {name: round(sum(v) / len(v), 4) for name, v in sorted(groups.items())},
-            "abstained": sum(row["abstain"] for row in own),
-            "llm_calls": sum(not row["abstain"] for row in own),
-            **tokens,
-        }
-    return summary
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row["question_type"]].append(row)
+    return {
+        "overall": summarize_rows(rows),
+        "by_type": {name: summarize_rows(own) for name, own in sorted(groups.items())},
+    }
+
+
+def summarize_rows(rows: list[dict]) -> dict:
+    tokens = {name: round(sum(row[name] for row in rows) / len(rows), 1) for name in TOKEN_FIELDS}
+    spent = ("retrieval_llm_tokens", "answer_prompt_tokens", "answer_completion_tokens")
+    tokens["total_tokens"] = round(sum(row[name] for row in rows for name in spent) / len(rows), 1)
+    correct = [is_correct(row["answer"], row["gold"]) for row in rows]
+    return {
+        "questions": len(rows),
+        "correct": sum(correct),
+        "accuracy": round(sum(correct) / len(rows), 4),
+        "abstained": sum(row["abstain"] for row in rows),
+        "insufficient": sum("insufficient" in row["answer"].lower() for row in rows),
+        "llm_calls": sum(not row["abstain"] for row in rows),
+        **tokens,
+    }
 
 
 def main() -> None:
@@ -182,7 +229,7 @@ def main() -> None:
         print("Ответ: генератор не вызывался")
     else:
         trimmed = Retrieval(items, result.retrieval_llm_tokens, result.abstain)
-        reply = answer(ctx.llm, query, trimmed, budget)
+        reply = answer(ctx.llm, query, trimmed, budget, prompt=args.prompt, labels=article_labels(articles))
         print(f"Ответ: {reply.text}{' (из кэша)' if reply.cached else ''}")
     if question:
         match = reply is not None and is_correct(reply.text, question.answer)
