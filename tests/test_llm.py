@@ -150,7 +150,7 @@ def test_temporary_failures_are_retried_with_growing_pauses(tmp_path):
 def test_server_pause_is_respected_and_pause_is_capped(tmp_path):
     pauses = []
     stub = Flaky([TemporaryFailure("429", retry_after=17)] + [TemporaryFailure("429")] * 12)
-    LLMClient("m1", tmp_path, stub, sleep=pauses.append).chat(MESSAGES, stage="a")
+    LLMClient("m1", tmp_path, stub, patience=3600, sleep=pauses.append).chat(MESSAGES, stage="a")
     assert pauses[0] >= 17
     assert max(pauses) <= MAX_PAUSE * 1.5
 
