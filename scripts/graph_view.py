@@ -85,13 +85,14 @@ def draw(view: nx.Graph, center: str, target: Path) -> None:
         x, y = places[node]
         size = 17 if node == center else 11 if hops[node] == 1 else 8
         axes.plot(x, y, "o", color=COLORS[data["type"]], ms=size, mec="white", mew=1.5, zorder=3)
+        aside = data["type"] == "entity" and node != center
         axes.annotate(
             shorten(data["label"], 30),
             (x, y),
-            xytext=(0, -size / 2 - 3),
+            xytext=(-size / 2 - 4, 0) if aside else (0, -size / 2 - 3),
             textcoords="offset points",
-            ha="center",
-            va="top",
+            ha="right" if aside else "center",
+            va="center" if aside else "top",
             fontsize=9 if node == center else 7.5,
             fontweight="bold" if node == center else "normal",
             color=INK if data["type"] == "entity" else MUTED,
