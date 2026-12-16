@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>GraphRAG на MultiHopRAG</title>
+<style>
+  @page { size: A4; margin: 13mm 14mm 14mm; @bottom-right { content: counter(page); font: 8.5pt "Helvetica Neue", Arial; color: #666; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 9.6pt/1.42 "Helvetica Neue", Arial, sans-serif; color: #191919; }
+  h1 { font-size: 20pt; margin: 0 0 2pt; letter-spacing: -0.01em; }
+  h2 { font-size: 14pt; margin: 0 0 6pt; }
+  h3 { font-size: 10.5pt; margin: 10pt 0 3pt; }
+  p { margin: 0 0 6pt; }
+  .page { break-after: page; }
+  .page:last-child { break-after: auto; }
+  .muted, figcaption { color: #666; }
+  figure { margin: 6pt 0; break-inside: avoid; }
+  figure img { width: 100%; display: block; }
+  figcaption { font-size: 8.4pt; margin-top: 2pt; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7pt; margin: 8pt 0; }
+  .tile { border: 0.7pt solid #dcdcdc; border-radius: 5pt; padding: 6pt 8pt; }
+  .tile b { display: block; font-size: 17pt; line-height: 1.15; }
+  .tile span { font-size: 8.3pt; color: #666; display: block; line-height: 1.3; }
+  table { border-collapse: collapse; width: 100%; font-size: 8.7pt; margin: 5pt 0 8pt; break-inside: avoid; }
+  th { text-align: right; font-weight: 600; color: #666; border-bottom: 0.8pt solid #a3a3a3; padding: 2.5pt 5pt; vertical-align: bottom; }
+  td { text-align: right; border-bottom: 0.5pt solid #e4e4e4; padding: 2.5pt 5pt; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  tr.best td { font-weight: 700; background: #eef5fd; }
+  td.left, th.left { text-align: left; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; align-items: start; }
+  .wide { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14pt; align-items: start; }
+  ul, ol { margin: 0 0 6pt; padding-left: 14pt; }
+  li { margin-bottom: 2.5pt; }
+  code { font: 8.6pt Menlo, monospace; }
+  .call { border-left: 2.5pt solid #257de0; padding: 3pt 0 3pt 8pt; margin: 7pt 0; }
+</style>
+</head>
+<body>
+
+<section class="page">
+<h1>GraphRAG на MultiHopRAG</h1>
+<p class="muted">Павел Тищенко. Практическая работа: граф знаний по 609 новостным статьям против обычного RAG.</p>
+<p>Граф знаний, построенный без единого вызова LLM, находит больше нужных фактов, чем лучший обычный RAG, и тратит в 2.6 раза меньше токенов на запрос. Все цифры на этой странице получены на тестовой части: 2045 вопросов, которые не использовались при настройке.</p>
+<div class="tiles">
+  <div class="tile"><b>{{fusion-final-test|evidence_recall@B1000}}</b><span>полнота фактов у итоговой цепочки за {{fusion-final-test|query_tokens@B1000|0}} токена на запрос</span></div>
+  <div class="tile"><b>{{rerank-header=True-test|evidence_recall@10}}</b><span>у лучшего обычного RAG за {{rerank-header=True-test|query_tokens@10|0}} токенов</span></div>
+  <div class="tile"><b>0</b><span>токенов LLM на построение графа и на поиск по нему</span></div>
+  <div class="tile"><b>{{fusion-final-test|null_detection/recall|2}}</b><span>доля вопросов без ответа, распознанных до поиска; ложных отказов {{fusion-final-test|null_detection/false_abstain_rate}}</span></div>
+</div>
+<figure><img src="charts/pareto_tokens.svg" alt="Полнота фактов против токенов на запрос">
+<figcaption>Рис. 1. Качество против цены запроса, test. Каждая линия это один поисковик при контексте от 4 фрагментов до 4000 токенов. Чем левее и выше, тем лучше. Итоговая цепочка достигает уровня лучшего обычного RAG примерно на 850 токенах.</figcaption></figure>
+<table>
+<tr><th>Поисковик, test</th><th>полнота@10</th><th>все факты@10</th><th>токенов@10</th><th>полнота за 1000</th><th>токенов</th><th>LLM на индекс</th><th>мс на запрос</th></tr>
+<tr><td>BM25 с заголовком</td><td>{{bm25-header=True-test|evidence_recall@10}}</td><td>{{bm25-header=True-test|full_recall@10}}</td><td>{{bm25-header=True-test|query_tokens@10|0}}</td><td>{{bm25-header=True-test|evidence_recall@B1000}}</td><td>{{bm25-header=True-test|query_tokens@B1000|0}}</td><td>0</td><td>{{bm25-header=True-test|timing/latency_ms_p50|1}}</td></tr>
+<tr><td>Гибрид с кросс-энкодером, <code>rerank</code></td><td>{{rerank-header=True-test|evidence_recall@10}}</td><td>{{rerank-header=True-test|full_recall@10}}</td><td>{{rerank-header=True-test|query_tokens@10|0}}</td><td>{{rerank-header=True-test|evidence_recall@B1000}}</td><td>{{rerank-header=True-test|query_tokens@B1000|0}}</td><td>0</td><td>{{rerank-header=True-test|timing/latency_ms_p50|0}}</td></tr>
+<tr><td>Граф, <code>graph-nlp</code></td><td>{{graph-nlp-test|evidence_recall@10}}</td><td>{{graph-nlp-test|full_recall@10}}</td><td>{{graph-nlp-test|query_tokens@10|0}}</td><td>{{graph-nlp-test|evidence_recall@B1000}}</td><td>{{graph-nlp-test|query_tokens@B1000|0}}</td><td>0</td><td>{{graph-nlp-test|timing/latency_ms_p50|0}}</td></tr>
+<tr class="best"><td>Итог: отказ → сжатие → граф</td><td>—</td><td>—</td><td>—</td><td>{{fusion-final-test|evidence_recall@B1000}}</td><td>{{fusion-final-test|query_tokens@B1000|0}}</td><td>0</td><td>{{fusion-final-test|timing/latency_ms_p50|0}}</td></tr>
+</table>
+<p class="muted">«@10» это первые 10 чанков, «за 1000» это контекст не длиннее 1000 токенов. Итоговая цепочка выдаёт предложения, а не чанки, поэтому для неё «первые 10» несравнимы.</p>
+</section>
+
+<section class="page">
+<h2>1. Данные и метрики</h2>
+<div class="two">
+<div>
+<h3>Корпус и вопросы</h3>
+<p>609 статей из 49 изданий, с 26 сентября по 25 декабря 2023 года. Медианная статья длиной 1298 слов. К ним 2556 вопросов: для ответа нужны факты из двух, трёх или четырёх разных статей.</p>
+<table>
+<tr><th>Тип</th><th>Вопросов</th><th class="left">Что спрашивают</th></tr>
+<tr><td>comparison</td><td>856</td><td class="left">согласны ли две статьи</td></tr>
+<tr><td>inference</td><td>816</td><td class="left">о ком говорят все описания</td></tr>
+<tr><td>temporal</td><td>583</td><td class="left">изменилось ли что-то между датами</td></tr>
+<tr><td>null</td><td>301</td><td class="left">ответа в корпусе нет</td></tr>
+</table>
+<h3>Разделение</h3>
+<p>Dev 511 вопросов, test 2045, доли типов одинаковые. Все параметры и промпты выбраны на dev. На test каждая конфигурация запускалась один раз.</p>
+<h3>Нарезка</h3>
+<p>7058 чанков из целых предложений, не длиннее 256 токенов, с перекрытием до 48 токенов. Каждый из 6084 золотых фактов целиком лежит хотя бы в одном чанке.</p>
+</div>
+<div>
+<h3>Метрики поиска</h3>
+<ul>
+<li><b>Полнота фактов@k</b>, главная метрика: доля золотых фактов вопроса, которые дословно есть в первых k фрагментах.</li>
+<li><b>Полнота фактов за B токенов</b>: то же для контекста, обрезанного ровно на B токенах. Так чанки можно честно сравнить с предложениями.</li>
+<li><b>Все факты@k</b>: доля вопросов, для которых найдены все факты сразу.</li>
+<li><b>Hits@k, MRR, MAP</b>: как в статье MultiHop-RAG, считаются для сравнения с литературой.</li>
+</ul>
+<p>Среднее берётся по вопросам, у которых есть ответ. Если система ошибочно отказалась отвечать, полнота этого вопроса равна нулю.</p>
+<h3>Цена запроса</h3>
+<p><code>query_tokens</code> это токены всех вызовов LLM при поиске плюс длина контекста, который уйдёт генератору. Токенизатор один для всех методов, <code>cl100k_base</code>. Среднее берётся по всем вопросам, вместе с null.</p>
+<h3>Цена индекса</h3>
+<p>Токены LLM на построение индекса считаются отдельно: это вторая ось Парето на рис. 6.</p>
+</div>
+</div>
+<h3>С чем сравниваем</h3>
+<p>Обычный RAG по чанкам: BM25, эмбеддинги <code>bge-small-en-v1.5</code> (dense), их гибрид по RRF и гибрид с кросс-энкодером <code>bge-reranker-base</code> по первым 30 чанкам. К тексту чанка в индексе добавлены заголовок, издание и дата статьи.</p>
+<table>
+<tr><th>Обычный RAG, test</th><th>полнота@10</th><th>все факты@10</th><th>Hits@4</th><th>Hits@10</th><th>MRR@10</th><th>токенов@10</th></tr>
+<tr><td>dense</td><td>{{dense-header=True-test|evidence_recall@10}}</td><td>{{dense-header=True-test|full_recall@10}}</td><td>{{dense-header=True-test|hits@4}}</td><td>{{dense-header=True-test|hits@10}}</td><td>{{dense-header=True-test|mrr@10}}</td><td>{{dense-header=True-test|query_tokens@10|0}}</td></tr>
+<tr><td>гибрид BM25 и dense</td><td>{{hybrid-header=True-test|evidence_recall@10}}</td><td>{{hybrid-header=True-test|full_recall@10}}</td><td>{{hybrid-header=True-test|hits@4}}</td><td>{{hybrid-header=True-test|hits@10}}</td><td>{{hybrid-header=True-test|mrr@10}}</td><td>{{hybrid-header=True-test|query_tokens@10|0}}</td></tr>
+<tr><td>BM25</td><td>{{bm25-header=True-test|evidence_recall@10}}</td><td>{{bm25-header=True-test|full_recall@10}}</td><td>{{bm25-header=True-test|hits@4}}</td><td>{{bm25-header=True-test|hits@10}}</td><td>{{bm25-header=True-test|mrr@10}}</td><td>{{bm25-header=True-test|query_tokens@10|0}}</td></tr>
+<tr class="best"><td>гибрид с кросс-энкодером</td><td>{{rerank-header=True-test|evidence_recall@10}}</td><td>{{rerank-header=True-test|full_recall@10}}</td><td>{{rerank-header=True-test|hits@4}}</td><td>{{rerank-header=True-test|hits@10}}</td><td>{{rerank-header=True-test|mrr@10}}</td><td>{{rerank-header=True-test|query_tokens@10|0}}</td></tr>
+</table>
+<p>Эмбеддинги слабее BM25, потому что вопросы длинные и полны имён. Равное слияние с ними ухудшает BM25. Лучший обычный RAG находит хотя бы один факт почти всегда, но все факты сразу только для трети вопросов.</p>
+</section>
+
+<section class="page">
+<h2>2. Граф знаний</h2>
+<p>Граф строят правила и маленькая модель распознавания имён spaCy <code>en_core_web_sm</code>. Вершины это статьи, чанки, сущности и метаданные. Рёбра связывают чанк с сущностями, которые в нём упомянуты, и сущности, которые стоят в одном предложении.</p>
+<div class="two">
+<table>
+<tr><th>Вершины</th><th>Количество</th></tr>
+<tr><td>сущности</td><td>{{fusion-graph-stats|stats/nodes/entity|0}}</td></tr>
+<tr><td>чанки</td><td>{{fusion-graph-stats|stats/nodes/chunk|0}}</td></tr>
+<tr><td>статьи</td><td>{{fusion-graph-stats|stats/nodes/article|0}}</td></tr>
+<tr><td>авторы</td><td>{{fusion-graph-stats|stats/nodes/author|0}}</td></tr>
+<tr><td>даты</td><td>{{fusion-graph-stats|stats/nodes/date|0}}</td></tr>
+<tr><td>издания</td><td>{{fusion-graph-stats|stats/nodes/source|0}}</td></tr>
+<tr><td>категории</td><td>{{fusion-graph-stats|stats/nodes/category|0}}</td></tr>
+<tr class="best"><td>всего</td><td>{{fusion-graph-stats|totals/nodes|0}}</td></tr>
+</table>
+<table>
+<tr><th>Рёбра</th><th>Количество</th></tr>
+<tr><td>чанк упоминает сущность</td><td>{{fusion-graph-stats|stats/edges/mentions|0}}</td></tr>
+<tr><td>сущности в одном предложении</td><td>{{fusion-graph-stats|stats/edges/co_occurs|0}}</td></tr>
+<tr><td>чанк входит в статью</td><td>{{fusion-graph-stats|stats/edges/part_of|0}}</td></tr>
+<tr><td>сущность в заголовке статьи</td><td>{{fusion-graph-stats|stats/edges/about|0}}</td></tr>
+<tr><td>статья и её издание, день, категория</td><td>3 × {{fusion-graph-stats|stats/edges/published_by|0}}</td></tr>
+<tr><td>статья и её автор</td><td>{{fusion-graph-stats|stats/edges/written_by|0}}</td></tr>
+<tr class="best"><td>всего</td><td>{{fusion-graph-stats|totals/edges|0}}</td></tr>
+</table>
+</div>
+<figure style="margin-top:0"><img src="charts/graph.svg" style="width:88%;margin:0 auto" alt="Окрестность Сэма Альтмана в графе">
+<figcaption>Рис. 2. Часть окрестности узла <code>entity:sam altman</code>: самые сильные связи, статьи о нём и их издания. Толщина линии это число общих предложений. Интерактивная версия: <code>report/graph.html</code>.</figcaption></figure>
+<div class="two">
+<div>
+<h3>Дедупликация сущностей</h3>
+<table>
+<tr><th>Шаг</th><th>Сущностей</th></tr>
+<tr><td>разные написания в тексте</td><td>{{fusion-graph-stats|stats/dedup/surface_forms|0}}</td></tr>
+<tr><td>регистр, кавычки, артикль, Inc.</td><td>{{fusion-graph-stats|stats/dedup/normalized|0}}</td></tr>
+<tr><td>пробелы и дефисы</td><td>{{fusion-graph-stats|stats/dedup/merged_spellings|0}}</td></tr>
+<tr><td>сокращения: SEC, FTC</td><td>{{fusion-graph-stats|stats/dedup/merged_acronyms|0}}</td></tr>
+<tr class="best"><td>фамилия и полное имя в статье</td><td>{{fusion-graph-stats|stats/dedup/merged_names|0}}</td></tr>
+</table>
+<p>SBF, Bankman-Fried и Sam Bankman-Fried стали одним узлом. Все написания хранятся, по ним сущности находятся в вопросе.</p>
+</div>
+<div>
+<h3>Хранение и цена</h3>
+<p>Три таблицы Parquet: вершины ({{fusion-graph-stats|megabytes/nodes.parquet|1}} МБ), рёбра ({{fusion-graph-stats|megabytes/edges.parquet|1}} МБ) и написания имён ({{fusion-graph-stats|megabytes/aliases.parquet|1}} МБ). Копия в GraphML открывается в Gephi.</p>
+<p>Построение занимает {{fusion-graph-stats|cost/seconds|0}} с на ноутбуке. Токенов LLM потрачено {{fusion-graph-stats|cost/llm_prompt_tokens|0}}, токенов эмбеддингов {{fusion-graph-stats|cost/embedding_tokens|0}}.</p>
+<p>У связи между сущностями есть вес, но нет названия отношения: граф знает, что OpenAI и ChatGPT часто стоят рядом, но не знает почему.</p>
+</div>
+</div>
+</section>
+
+<section class="page">
+<h2>3. Поиск по графу</h2>
+<ol>
+<li><b>Привязка.</b> В вопросе находятся издания, даты и сущности. По рёбрам графа каждое издание с датой превращается в набор допустимых статей.</li>
+<li><b>Части вопроса.</b> Вопрос делится по изданиям, запятым и союзам. Каждая часть ищет свой факт.</li>
+<li><b>Оценка чанков.</b> BM25 плюс Personalized PageRank из сущностей вопроса с весом 0.3.</li>
+<li><b>Связующие сущности.</b> Три сущности, чьи чанки хорошо отвечают сразу на все части, поднимают эти чанки. Так находится человек или компания, о которых вопрос говорит описаниями.</li>
+<li><b>Покрытие.</b> Части вопроса по очереди отдают в выдачу свои лучшие чанки.</li>
+</ol>
+<figure><img src="charts/ablation.svg" alt="Абляция поиска по графу">
+<figcaption>Рис. 3. Вклад частей на dev. Справа 95% интервалы парного бутстрэпа по вопросам: если линия пересекает ноль, вклад не доказан.</figcaption></figure>
+<div class="call"><b>PageRank не даёт выигрыша.</b> Добавленный к BM25 без остальных частей, он набирает {{graph-nlp-ppr-only-dev|evidence_recall@10}}, а чистый BM25 {{bm25-header=True-dev|evidence_recall@10}}. В полной версии его вклад {{graph-nlp-step6-bridge-dev|evidence_recall@10}} → {{graph-nlp-dev|evidence_recall@10}} укладывается в шум. Выигрыш приходит от разбиения вопроса, рёбер к изданиям, покрытия и связующих сущностей.</div>
+<div class="wide">
+<div>
+<h3>Результат на test</h3>
+<p>Против лучшего обычного RAG разница в полноте@10: <b>{{pair|graph-nlp-test|evidence_recall@10|rerank-header=True-test|evidence_recall@10}}</b>. В скобках 95% интервал.</p>
+<table>
+<tr><th>полнота@10 / все факты@10</th><th>comparison</th><th>inference</th><th>temporal</th></tr>
+<tr><td>BM25 с заголовком</td><td>{{bm25-header=True-test|comparison:evidence_recall@10}} / {{bm25-header=True-test|comparison:full_recall@10}}</td><td>{{bm25-header=True-test|inference:evidence_recall@10}} / {{bm25-header=True-test|inference:full_recall@10}}</td><td>{{bm25-header=True-test|temporal:evidence_recall@10}} / {{bm25-header=True-test|temporal:full_recall@10}}</td></tr>
+<tr><td><code>rerank</code></td><td>{{rerank-header=True-test|comparison:evidence_recall@10}} / {{rerank-header=True-test|comparison:full_recall@10}}</td><td>{{rerank-header=True-test|inference:evidence_recall@10}} / {{rerank-header=True-test|inference:full_recall@10}}</td><td>{{rerank-header=True-test|temporal:evidence_recall@10}} / {{rerank-header=True-test|temporal:full_recall@10}}</td></tr>
+<tr class="best"><td><code>graph-nlp</code></td><td>{{graph-nlp-test|comparison:evidence_recall@10}} / {{graph-nlp-test|comparison:full_recall@10}}</td><td>{{graph-nlp-test|inference:evidence_recall@10}} / {{graph-nlp-test|inference:full_recall@10}}</td><td>{{graph-nlp-test|temporal:evidence_recall@10}} / {{graph-nlp-test|temporal:full_recall@10}}</td></tr>
+</table>
+<p>Сильнее всего растёт inference: там нужная сущность не названа, и помогают связи графа. Время на запрос {{graph-nlp-test|timing/latency_ms_p50|0}} мс против {{rerank-header=True-test|timing/latency_ms_p50|0}} мс у <code>rerank</code>.</p>
+</div>
+<figure><img src="charts/types.svg" alt="Полнота по типам вопросов"><figcaption>Рис. 4. Полнота@10 по типам, test.</figcaption></figure>
+</div>
+</section>
+
+FUSION_SECTION
+
+TOKENS_SECTION
+
+ANSWERS_SECTION
+
+LIMITS_SECTION
+
+</body>
+</html>

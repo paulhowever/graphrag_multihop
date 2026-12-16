@@ -1,11 +1,12 @@
 import argparse
 import json
 import math
+from dataclasses import asdict
 from pathlib import Path
 
 import networkx as nx
 
-from mhrag.config import ARTIFACTS_DIR, ROOT
+from mhrag.config import ARTIFACTS_DIR, RESULTS_DIR, ROOT
 from mhrag.graphs.nlp.graph import load_graph, subgraph
 
 COLORS = {"entity": "#257de0", "article": "#f47230", "source": "#00b894"}
@@ -128,6 +129,14 @@ def page(view: nx.Graph, center: str, target: Path) -> None:
     target.write_text(template.replace("__DATA__", text), encoding="utf-8")
 
 
+def save_stats(graph, folder: Path, target: Path) -> None:
+    names = ("nodes.parquet", "edges.parquet", "aliases.parquet", "graph.graphml")
+    sizes = {name: round((folder / name).stat().st_size / 1e6, 1) for name in names}
+    totals = {kind: sum(graph.stats[kind].values()) for kind in ("nodes", "edges")}
+    record = {"totals": totals, "stats": graph.stats, "cost": asdict(graph.cost), "megabytes": sizes}
+    target.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="картинка и интерактивный вид окрестности узла")
     parser.add_argument("--node", default="entity:sam altman")
@@ -135,6 +144,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=ROOT / "report")
     args = parser.parse_args()
     graph = load_graph(args.graph)
+    save_stats(graph, args.graph, RESULTS_DIR / "fusion-graph-stats.json")
     small = core(graph, args.node, entities=11, articles=5)
     large = core(graph, args.node, entities=60, articles=30)
     draw(small, args.node, args.out / "charts" / "graph.svg")

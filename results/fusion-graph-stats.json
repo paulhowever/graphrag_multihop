@@ -1,0 +1,61 @@
+{
+  "totals": {
+    "nodes": 27261,
+    "edges": 142903
+  },
+  "stats": {
+    "nodes": {
+      "entity": 19179,
+      "chunk": 7058,
+      "article": 609,
+      "author": 299,
+      "date": 61,
+      "source": 49,
+      "category": 6
+    },
+    "edges": {
+      "mentions": 66669,
+      "co_occurs": 65466,
+      "part_of": 7058,
+      "about": 1342,
+      "published_by": 609,
+      "published_on": 609,
+      "in_category": 609,
+      "written_by": 541
+    },
+    "entity_types": {
+      "PERSON": 8603,
+      "ORG": 6869,
+      "GPE": 1206,
+      "WORK_OF_ART": 598,
+      "FAC": 433,
+      "NORP": 430,
+      "PRODUCT": 362,
+      "LOC": 249,
+      "EVENT": 237,
+      "LAW": 186,
+      "LANGUAGE": 6
+    },
+    "recognized_mentions": 70490,
+    "mentions": 83230,
+    "dedup": {
+      "surface_forms": 22671,
+      "normalized": 20413,
+      "merged_spellings": 20300,
+      "merged_acronyms": 20225,
+      "merged_names": 19179
+    }
+  },
+  "cost": {
+    "llm_prompt_tokens": 0,
+    "llm_completion_tokens": 0,
+    "embedding_tokens": 0,
+    "seconds": 41.89959149999777
+  },
+  "megabytes": {
+    "nodes.parquet": 1.1,
+    "edges.parquet": 0.9,
+    "aliases.parquet": 0.6,
+    "graph.graphml": 25.9
+  }
+}

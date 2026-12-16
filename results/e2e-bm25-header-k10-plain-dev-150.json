@@ -1,0 +1,84 @@
+{
+  "run": "e2e-bm25-header-k10-plain-dev-150",
+  "config": {
+    "system": "bm25-header-k10",
+    "retriever": "bm25",
+    "params": {
+      "header": true
+    },
+    "k": 10,
+    "budget": null,
+    "prompt": "plain",
+    "model": "bonsai2-27b",
+    "split": "dev",
+    "sample": 150,
+    "seed": 42
+  },
+  "overall": {
+    "questions": 150,
+    "correct": 94,
+    "accuracy": 0.6267,
+    "abstained": 0,
+    "insufficient": 63,
+    "llm_calls": 150,
+    "retrieval_llm_tokens": 0.0,
+    "context_tokens": 2305.8,
+    "answer_prompt_tokens": 2417.4,
+    "answer_completion_tokens": 2.6,
+    "total_tokens": 2420.0
+  },
+  "by_type": {
+    "comparison_query": {
+      "questions": 50,
+      "correct": 23,
+      "accuracy": 0.46,
+      "abstained": 0,
+      "insufficient": 23,
+      "llm_calls": 50,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 2311.8,
+      "answer_prompt_tokens": 2419.1,
+      "answer_completion_tokens": 2.2,
+      "total_tokens": 2421.3
+    },
+    "inference_query": {
+      "questions": 48,
+      "correct": 45,
+      "accuracy": 0.9375,
+      "abstained": 0,
+      "insufficient": 1,
+      "llm_calls": 48,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 2308.1,
+      "answer_prompt_tokens": 2421.5,
+      "answer_completion_tokens": 3.0,
+      "total_tokens": 2424.6
+    },
+    "null_query": {
+      "questions": 18,
+      "correct": 18,
+      "accuracy": 1.0,
+      "abstained": 0,
+      "insufficient": 18,
+      "llm_calls": 18,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 2305.8,
+      "answer_prompt_tokens": 2411.8,
+      "answer_completion_tokens": 3.2,
+      "total_tokens": 2415.1
+    },
+    "temporal_query": {
+      "questions": 34,
+      "correct": 8,
+      "accuracy": 0.2353,
+      "abstained": 0,
+      "insufficient": 21,
+      "llm_calls": 34,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 2293.5,
+      "answer_prompt_tokens": 2411.8,
+      "answer_completion_tokens": 2.3,
+      "total_tokens": 2414.1
+    }
+  }
+}
