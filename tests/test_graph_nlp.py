@@ -120,6 +120,17 @@ def test_resolution_merges_spellings_acronyms_and_surnames():
     assert result.stats["merged_names"] == 3
 
 
+def test_initials_need_agreement_of_several_articles():
+    pair = [("Sam Bankman-Fried", "PERSON"), ("SBF", "PERSON")]
+    assert resolve_entities(mentions(0, *pair), []).keys[1] == "sbf"
+    assert resolve_entities(mentions(0, *pair) + mentions(1, *pair), []).keys == ["sam bankman-fried"] * 4
+
+
+def test_calendar_words_and_contractions_are_not_entities():
+    found = mentions(0, ("October", "ORG"), ("I’m", "WORK_OF_ART"), ("Black Friday", "EVENT"))
+    assert resolve_entities(found, []).keys == [None, None, "black friday"]
+
+
 def test_surname_stays_when_article_has_two_people_or_none():
     found = mentions(0, ("Will Smith", "PERSON"), ("Jada Smith", "PERSON"), ("Smith", "PERSON"))
     found += mentions(1, ("Smith", "PERSON"))

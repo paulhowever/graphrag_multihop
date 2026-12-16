@@ -17,6 +17,18 @@ ACRONYM = re.compile(
 )
 SMALL_WORDS = frozenset({"of", "the", "and", "for", "in", "on"})
 MAX_WORDS = 8
+MIN_VOTES = 2
+MIN_AGREEMENT = 0.8
+NOISE = frozenset(
+    """
+    january february march april may june july august september october november december
+    jan feb mar apr jun jul aug sep sept oct nov dec
+    monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun
+    i i'm i've i'll i'd he he'll he'd she she'll she'd it it'll it'd we we're we've we'll we'd
+    you you're you've you'll you'd they they're they've they'll they'd that that'll there this these those
+    who what when where why how don't doesn't didn't isn't wasn't aren't can't won't
+    """.split()
+)
 
 
 @dataclass(frozen=True)
@@ -46,7 +58,9 @@ def normalize_entity(text: str) -> str:
 
 
 def is_entity(key: str) -> bool:
-    return len(key) > 1 and len(key.split()) <= MAX_WORDS and any(char.isalpha() for char in key)
+    words = key.split()
+    readable = len(key) > 1 and len(words) <= MAX_WORDS and any(char.isalpha() for char in key)
+    return readable and any(word not in NOISE and not word.isdigit() for word in words)
 
 
 def squash(key: str) -> str:
@@ -66,6 +80,34 @@ def find_acronyms(texts: Iterable[str]) -> dict[str, str]:
                     votes[short.casefold()][normalize_entity(" ".join(tail))] += 1
                     break
     return {short: counts.most_common(1)[0][0] for short, counts in votes.items()}
+
+
+def initials_of(key: str) -> str:
+    words = re.split(r"[\s-]+", key)
+    return "".join(word[0] for word in words if word and word not in SMALL_WORDS)
+
+
+def match_initials(mentions: list[Mention], keys: list[str | None]) -> dict[str, str]:
+    full_names, short_names = defaultdict(lambda: defaultdict(set)), defaultdict(set)
+    for mention, key in zip(mentions, keys, strict=True):
+        if not key:
+            continue
+        initials = initials_of(key)
+        if len(initials) >= 3:
+            full_names[mention.doc_id][initials].add(key)
+        if 3 <= len(key) <= 6 and key.isalpha() and mention.text.strip(EDGES).isupper():
+            short_names[mention.doc_id].add(key)
+    votes = defaultdict(Counter)
+    for doc_id, names in short_names.items():
+        for short in names:
+            for full in full_names[doc_id].get(short, ()):
+                votes[short][full] += 1
+    matched = {}
+    for short, counts in votes.items():
+        full, best = counts.most_common(1)[0]
+        if best >= MIN_VOTES and best >= MIN_AGREEMENT * counts.total():
+            matched[short] = full
+    return matched
 
 
 def merge_spellings(counts: Counter) -> dict[str, str]:
@@ -102,6 +144,7 @@ def resolve_entities(mentions: list[Mention], texts: Iterable[str]) -> Resolutio
     stats["merged_spellings"] = len({key for key in keys if key})
 
     acronyms = {short: spelling.get(full, full) for short, full in find_acronyms(texts).items()}
+    acronyms = match_initials(mentions, keys) | acronyms
     known = {key for key in keys if key}
     acronyms = {short: full for short, full in acronyms.items() if full in known and short != full}
     keys = [acronyms.get(key, key) if key else None for key in keys]

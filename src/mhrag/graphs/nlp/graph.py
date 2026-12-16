@@ -17,7 +17,7 @@ from mhrag.graphs.nlp.entities import LABELS, Mention, is_entity, normalize_enti
 from mhrag.protocol import IndexCost
 
 MODEL = "en_core_web_sm"
-VERSION = 2
+VERSION = 3
 MAX_ALIAS_WORDS = 6
 MAX_LOWER_SHARE = 0.1
 WORD = re.compile(r"[^\W_](?:[\w.&'’-]*\w)?")
