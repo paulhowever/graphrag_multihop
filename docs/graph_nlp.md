@@ -148,6 +148,26 @@ picture = subgraph(graph, ["entity:sam altman"], hops=1, types=["article", "enti
 
 Время на запрос 14 мс (p50) против 743 мс у `rerank`.
 
+## Вместе со сжатием и отказом
+
+Обёртки `compress` и `null-gate` описаны в [query_econ.md](query_econ.md). Здесь они стоят над `graph-nlp` со своими параметрами по умолчанию. Полнота фактов при бюджете токенов, `evidence_recall@B`:
+
+| Прогон | Сплит | 250 | 500 | 1000 | 2000 | 4000 |
+|---|---|---:|---:|---:|---:|---:|
+| `compress` над `bm25`, `header=True` | dev | 0.381 | 0.463 | 0.549 | 0.646 | 0.725 |
+| `graph-nlp` | dev | 0.223 | 0.406 | 0.560 | 0.704 | 0.803 |
+| `compress` над `graph-nlp` | dev | 0.424 | 0.518 | 0.623 | 0.727 | 0.813 |
+| `null-gate` → `compress` → `graph-nlp` | dev | 0.419 | 0.512 | 0.616 | 0.718 | 0.805 |
+| `compress` над `bm25`, `header=True` | test | 0.405 | 0.488 | 0.567 | 0.669 | 0.750 |
+| `graph-nlp` | test | 0.227 | 0.400 | 0.565 | 0.701 | 0.797 |
+| `compress` над `graph-nlp` | test | 0.448 | 0.546 | 0.643 | 0.740 | 0.823 |
+| `null-gate` → `compress` → `graph-nlp` | test | 0.442 | 0.540 | 0.635 | 0.732 | 0.814 |
+
+- Сжатый `graph-nlp` при 1000 токенах находит на test 0.643 фактов. `rerank`, `header=True` находит 0.629, но тратит 2313 токенов.
+- С отказом на вопросах без ответа средний расход при бюджете 1000 падает до 883 токенов, полнота до 0.635.
+- `null-gate` без сжатия: 0.715 `evidence_recall@10` на test при 2039 токенах вместо 2309.
+- Вес оценки предложения `weight=0.85` подобран для `bm25`. Для `graph-nlp` на dev лучше меньший вес, потому что порядок чанков здесь точнее: при 0.5 получается 0.534 на 500 токенах и 0.637 на 1000. На test этот вариант не запускался.
+
 ## Абляция на dev
 
 Части добавляются по одной, `evidence_recall@10`:
@@ -196,7 +216,7 @@ picture = subgraph(graph, ["entity:sam altman"], hops=1, types=["article", "enti
 - Фильтр шаблонных слов и разбиение по источникам рассчитаны на вопросы в стиле MultiHopRAG, где источник почти всегда назван (97% золотых источников dev). На вопросах другого вида выигрыш будет меньше.
 - Маленькая модель spaCy путает типы: `AI` помечен как GPE, `Jets` как PERSON. На поиск тип не влияет.
 - Связи между сущностями это совместная встречаемость, без названия отношения.
-- Отказ на вопросах без ответа не реализован: `abstain` всегда `false`.
+- Сам `graph-nlp` не отказывается отвечать: `abstain` всегда `false`, для отказа нужна обёртка `null-gate`.
 - Главный остаток ошибок: нужная статья найдена, но факт пересказан другими словами, и его чанк не попал в первые 10.
 
 ## Воспроизведение
@@ -205,6 +225,8 @@ picture = subgraph(graph, ["entity:sam altman"], hops=1, types=["article", "enti
 uv run mhrag eval --retriever graph-nlp --split dev --task graph-nlp
 uv run mhrag eval --retriever graph-nlp --split test --task graph-nlp
 uv run mhrag eval --retriever graph-nlp --split dev --task graph-nlp --param ppr=0 --run graph-nlp-step6-bridge-dev
+uv run mhrag eval --retriever null-gate --split test --task graph-nlp --depth 300 \
+  --param base=compress --param base.base=graph-nlp --run graph-nlp-null-gate-compress-test
 ```
 
-Параметры каждого прогона абляции записаны в поле `config` файлов `results/graph-nlp-*-dev.json`. Повторный прогон меняет в сводке только `timing`.
+Параметры каждого прогона записаны в поле `config` файлов `results/graph-nlp-*.json`. Повторный прогон меняет в сводке только `timing`.
