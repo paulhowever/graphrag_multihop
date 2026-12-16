@@ -32,6 +32,7 @@ ENDS = {
     "graph-nlp-test": ("graph-nlp", -2),
     "rerank-header=True-test": ("rerank", 3),
     "bm25-header=True-test": ("bm25", -6),
+    "graph-llm-test": ("graph-llm", -17),
 }
 TYPES = {"comparison_query": "comparison", "inference_query": "inference", "temporal_query": "temporal"}
 STEPS = [
@@ -101,7 +102,7 @@ def load_runs(folder: Path, split: str) -> dict[str, dict]:
 def family(summary: dict) -> str:
     config = json.dumps([summary["config"]["retriever"], summary["config"]["params"]])
     if "graph-llm" in config:
-        return "llm"
+        return "graph" if summary["config"]["params"].get("variant") == "none" else "llm"
     if "graph-nlp" in config:
         return "compressed" if "compress" in config else "graph"
     return "baseline"
@@ -188,7 +189,7 @@ def tokens_chart(runs: dict[str, dict], folder: Path) -> list[Point]:
             last = run_points(run, runs[run])[-1]
             write(axes, name[0], (4250, last.y), (4, name[1]), bbox=None)
     for run, summary in runs.items():
-        if family(summary) == "llm":
+        if family(summary) == "llm" and run not in ENDS:
             last = run_points(run, summary)[-1]
             write(axes, run.removesuffix("-test"), (last.x, last.y), (9, 0), bbox=None)
     if {"rerank-header=True-test", "fusion-final-test"} <= runs.keys():
@@ -234,15 +235,21 @@ def index_chart(runs: dict[str, dict], folder: Path) -> list[Point]:
     points = [
         Point(r, "@10", index_tokens(s), s["metrics"]["overall"][f"{RECALL}@10"]) for r, s in whole.items()
     ]
-    figure, axes = plt.subplots(figsize=(7.2, 2.7))
+    figure, axes = plt.subplots(figsize=(7.2, 2.1))
     best = front(points)
     for point in points:
         kind = family(whole[point.run])
         dot(axes, point.x, point.y, COLORS[kind], 9 if point in best else 7, clip_on=False, zorder=3)
         if point.run in LABELED or kind == "llm":
             name = LABELED.get(point.run, point.run.removesuffix("-test"))
-            shift = {"rerank": 3, "bm25": -3, "graph-nlp": -6}.get(name, 0)
-            write(axes, f"{name}: {point.y:.3f}", (point.x, point.y), (11, shift), bbox=None)
+            shift = {"rerank": 4, "bm25": -4, "graph-nlp": -6}.get(name, 0)
+            write(
+                axes,
+                f"{name}: {point.y:.3f}",
+                (point.x, point.y),
+                (11, shift),
+                **({} if kind == "llm" else {"bbox": None}),
+            )
     axes.plot([p.x for p in best], [p.y for p in best], "o", ms=13, mfc="none", mec=INK, mew=1, clip_on=False)
     top = max([1e7, *(p.x * 3 for p in points)])
     if best:
@@ -338,14 +345,14 @@ def types_chart(runs: dict[str, dict], folder: Path) -> None:
     extra = [run for run, summary in runs.items() if run == "graph-llm-test" and family(summary) == "llm"]
     shades |= {run: COLORS["llm"] for run in extra}
     figure, axes = plt.subplots(figsize=(3.6, 2.5))
-    width = 0.8 / len(shades)
+    width = 0.86 / len(shades)
     for number, (run, color) in enumerate(shades.items()):
         metrics = runs[run]["metrics"]["by_type"]
         places = [n + (number - (len(shades) - 1) / 2) * width for n in range(len(TYPES))]
         values = [metrics[kind][f"{RECALL}@10"] for kind in TYPES]
         axes.bar(places, values, width * 0.92, color=color, label=LABELED.get(run, "graph-llm"))
         for x, y in zip(places, values, strict=True):
-            write(axes, f"{y:.2f}", (x, y), (0, 5), ha="center", fontsize=7)
+            write(axes, f"{y:.2f}", (x, y), (0, 4), ha="center", fontsize=5.8, bbox=None)
     axes.set_xticks(range(len(TYPES)), TYPES.values(), color=INK)
     axes.set_ylim(0, 1)
     axes.grid(True, axis="y")

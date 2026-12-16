@@ -38,6 +38,9 @@ PAIRS = [
     ("graph-nlp-without-bridge-dev", AT10, "graph-nlp-dev", AT10),
     ("graph-nlp-ppr-only-dev", AT10, "bm25-header=True-dev", AT10),
     ("fusion-graph-compress-test", B1000, "graph-nlp-compress-test", B1000),
+    ("graph-llm-test", AT10, "graph-llm-none-test", AT10),
+    ("graph-llm-test", AT10, "graph-nlp-test", AT10),
+    ("graph-llm-nopassage-dev", AT10, "graph-llm-none-nopassage-dev", AT10),
 ]
 
 NEW_ANSWERS = "e2e-graph-B1000-reason-dev-150"

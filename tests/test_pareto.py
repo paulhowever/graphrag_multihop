@@ -52,6 +52,7 @@ def summary(retriever, params, split="test"):
         ("compress", {"base": "bm25"}, "baseline"),
         ("fusion", {"parts": "graph-nlp,graph-llm"}, "llm"),
         ("graph-llm", {}, "llm"),
+        ("graph-llm", {"variant": "none"}, "graph"),
     ],
 )
 def test_family_follows_config(retriever, params, expected):

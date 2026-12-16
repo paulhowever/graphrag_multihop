@@ -273,6 +273,36 @@
       "high": 0.0225
     },
     {
+      "run": "graph-llm-test",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-llm-none-test",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 1804,
+      "difference": 0.0015,
+      "low": -0.0028,
+      "high": 0.0056
+    },
+    {
+      "run": "graph-llm-test",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-test",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 1804,
+      "difference": -0.1125,
+      "low": -0.1249,
+      "high": -0.1001
+    },
+    {
+      "run": "graph-llm-nopassage-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-llm-none-nopassage-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": 0.044,
+      "low": 0.0285,
+      "high": 0.0595
+    },
+    {
       "run": "e2e-graph-B1000-reason-dev-150",
       "metric": "accuracy",
       "baseline": "e2e-bm25-header-k10-plain-dev-150",

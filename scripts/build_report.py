@@ -23,6 +23,8 @@ class Values:
         return json.loads((self.folder / f"{run}.json").read_text(encoding="utf-8"))
 
     def find(self, run: str, key: str) -> float:
+        if "+" in key:
+            return sum(self.find(run, part) for part in key.split("+"))
         summary = self.load(run)
         if "/" in key:
             for name in key.split("/"):
@@ -44,15 +46,16 @@ class Values:
         raise KeyError(f"нет интервала {wanted}")
 
 
-def signed(value: float) -> str:
-    return f"{value:+.3f}".replace("-", MINUS)
+def signed(value: float, digits: int = 3) -> str:
+    return f"{value:+.{digits}f}".replace("-", MINUS)
 
 
 def replace(match: re.Match, values: Values) -> str:
     head, *rest = match.group(1).split("|")
     if head == "pair":
-        row = values.pair(*rest)
-        return f"{signed(row['difference'])} (от {signed(row['low'])} до {signed(row['high'])})"
+        row, digits = values.pair(*rest[:4]), int(rest[4]) if len(rest) > 4 else 3
+        shown, low, high = (signed(row[name], digits) for name in ("difference", "low", "high"))
+        return f"{shown} (от {low} до {high})"
     key, digits = rest[0], int(rest[1]) if len(rest) > 1 else 3
     return f"{values.find(head, key):.{digits}f}"
 

@@ -28,6 +28,16 @@ def test_value_is_taken_from_summary(tmp_path):
     assert render("{{a-test|temporal:hits@4|2}}", values) == "0.50"
 
 
+def test_sum_of_values_and_digits_of_interval(tmp_path):
+    (tmp_path / "a-test.json").write_text(json.dumps({"cost": {"left": 2, "right": 3}}), "utf-8")
+    row = {"run": "a", "metric": "m", "baseline": "b", "baseline_metric": "m"}
+    row |= {"difference": 0.0015, "low": -0.0028, "high": 0.0056}
+    (tmp_path / "fusion-bootstrap.json").write_text(json.dumps({"pairs": [row]}), "utf-8")
+    values = Values(tmp_path)
+    assert render("{{a-test|cost/left+cost/right|0}}", values) == "5"
+    assert render("{{pair|a|m|b|m|4}}", values) == "+0.0015 (от −0.0028 до +0.0056)"
+
+
 def test_unknown_value_stops_the_build(tmp_path):
     (tmp_path / "a-test.json").write_text(json.dumps({"metrics": {"overall": {}}}), "utf-8")
     with pytest.raises(KeyError):

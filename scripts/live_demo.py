@@ -25,6 +25,8 @@ from mhrag.tokens import build_context, count_tokens
 
 DEFAULT_PARAMS = ["base=compress", "base.base=graph-nlp", "base.weight=0.5"]
 TOKEN_FIELDS = ("retrieval_llm_tokens", "context_tokens", "answer_prompt_tokens", "answer_completion_tokens")
+REFUSED_SECONDS = 5
+LOCAL_WAIT = 60
 LOCAL = "LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:3b LLM_API_KEY=local"
 GRAPH_CHAIN = {"base": "compress", "base.base": "graph-nlp", "base.weight": 0.5}
 SAMPLE_SYSTEMS = {
@@ -77,7 +79,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--budget", type=int, default=1000, help="бюджет контекста в токенах, 0 без обрезки")
     parser.add_argument("--depth", type=int, default=300)
     parser.add_argument("--show", type=int, default=8, help="сколько элементов напечатать")
-    parser.add_argument("--wait", type=float, default=60, help="сколько секунд ждать генератор")
+    parser.add_argument("--wait", type=float, default=25, help="сколько секунд ждать ответа генератора")
     parser.add_argument("--fresh", action="store_true", help="спросить генератор заново, минуя кэш ответов")
     parser.add_argument("--no-llm", action="store_true", help="не вызывать генератор")
     parser.add_argument("--task", default="fusion-report")
@@ -258,6 +260,7 @@ def main() -> None:
         trimmed = Retrieval(items, result.retrieval_llm_tokens, result.abstain)
         labels = article_labels(articles)
         llm = LLMClient.from_env(Path(tempfile.mkdtemp())) if args.fresh else ctx.llm
+        llm.patience = min(REFUSED_SECONDS, args.wait)
         try:
             reply = within(
                 args.wait, lambda: answer(llm, query, trimmed, budget, prompt=args.prompt, labels=labels)
@@ -268,7 +271,7 @@ def main() -> None:
         except Exception as error:
             reply = None
             print(f"Ответ: генератор недоступен ({type(error).__name__}), поиск выше от него не зависит")
-            print(f"Запасной вариант: {LOCAL} uv run python {shlex.join(sys.argv)}")
+            print(f"Запасной вариант: {LOCAL} uv run python {shlex.join(sys.argv)} --wait {LOCAL_WAIT}")
     if question:
         match = reply is not None and is_correct(reply.text, question.answer)
         verdict = "" if reply is None else f", совпадает: {'да' if match else 'нет'}"
