@@ -212,7 +212,7 @@
 </div>
 </div>
 <h3>Кросс-энкодер ломает покрытие</h3>
-<p>Если отдать ему порядок целиком, полнота падает: {{pair|fusion-graph-rerank-dev|evidence_recall@10|graph-nlp-dev|evidence_recall@10}}. Он сравнивает каждый чанк со всем вопросом, поднимает похожие чанки одной статьи, и факт из второй статьи выпадает из первых десяти. Смешать два порядка пополам лучше, чем взять один: на dev {{pair|fusion-graph-blend-dev|evidence_recall@10|graph-nlp-dev|evidence_recall@10}}, на test {{pair|fusion-graph-blend-test|evidence_recall@10|graph-nlp-test|evidence_recall@10}}. Но запрос становится в десятки раз медленнее, а токены те же.</p>
+<p>Если отдать ему порядок целиком, полнота падает: {{pair|fusion-graph-rerank-dev|evidence_recall@10|graph-nlp-dev|evidence_recall@10}}. Он сравнивает каждый чанк со всем вопросом, поднимает похожие чанки одной статьи, и факт из второй статьи выпадает из первых десяти. Если смешать два порядка пополам, падения нет: на dev {{pair|fusion-graph-blend-dev|evidence_recall@10|graph-nlp-dev|evidence_recall@10}}, на test {{pair|fusion-graph-blend-test|evidence_recall@10|graph-nlp-test|evidence_recall@10}}. Но запрос занимает {{fusion-graph-blend-dev|timing/latency_ms_p50|0}} мс вместо {{graph-nlp-dev|timing/latency_ms_p50|0}}, а токенов уходит столько же.</p>
 <div class="call"><b>Выбор.</b> Базой итоговой цепочки остаётся один <code>graph-nlp</code>: без эмбеддингов, без кросс-энкодера, {{graph-nlp-dev|timing/latency_ms_p50|0}} мс на запрос.</div>
 </section>
 
@@ -253,7 +253,43 @@
 </div>
 </section>
 
-ANSWERS_SECTION
+<section class="page">
+<h2>6. Ответы на вопросы</h2>
+<p>Генератор <code>bonsai2-27b</code> получает контекст итоговой цепочки, не больше 1000 токенов. Проверка на 150 вопросах dev: 50 comparison, 48 inference, 34 temporal, 18 null. Для Yes и No сравнивается первое слово ответа, в остальных случаях эталон должен входить в ответ.</p>
+<table>
+<tr><th>Доля верных ответов, dev</th><th>comparison</th><th>inference</th><th>temporal</th><th>null</th><th>все</th><th>токенов на вопрос</th></tr>
+<tr><td>BM25, 10 чанков, простой промпт</td><td>{{e2e-bm25-header-k10-plain-dev-150|comparison:accuracy|2}}</td><td>{{e2e-bm25-header-k10-plain-dev-150|inference:accuracy|2}}</td><td>{{e2e-bm25-header-k10-plain-dev-150|temporal:accuracy|2}}</td><td>{{e2e-bm25-header-k10-plain-dev-150|null:accuracy|2}}</td><td>{{e2e-bm25-header-k10-plain-dev-150|accuracy|2}}</td><td>{{e2e-bm25-header-k10-plain-dev-150|total_tokens|0}}</td></tr>
+<tr><td>BM25 + сжатие + отказ, простой промпт</td><td>{{e2e-bm25-compress-B1000-plain-dev-150|comparison:accuracy|2}}</td><td>{{e2e-bm25-compress-B1000-plain-dev-150|inference:accuracy|2}}</td><td>{{e2e-bm25-compress-B1000-plain-dev-150|temporal:accuracy|2}}</td><td>{{e2e-bm25-compress-B1000-plain-dev-150|null:accuracy|2}}</td><td>{{e2e-bm25-compress-B1000-plain-dev-150|accuracy|2}}</td><td>{{e2e-bm25-compress-B1000-plain-dev-150|total_tokens|0}}</td></tr>
+<tr><td>граф + сжатие + отказ, простой промпт</td><td>{{e2e-graph-B1000-plain-dev-150|comparison:accuracy|2}}</td><td>{{e2e-graph-B1000-plain-dev-150|inference:accuracy|2}}</td><td>{{e2e-graph-B1000-plain-dev-150|temporal:accuracy|2}}</td><td>{{e2e-graph-B1000-plain-dev-150|null:accuracy|2}}</td><td>{{e2e-graph-B1000-plain-dev-150|accuracy|2}}</td><td>{{e2e-graph-B1000-plain-dev-150|total_tokens|0}}</td></tr>
+<tr class="best"><td>то же, промпт с разбором по изданиям</td><td>{{e2e-graph-B1000-reason-dev-150|comparison:accuracy|2}}</td><td>{{e2e-graph-B1000-reason-dev-150|inference:accuracy|2}}</td><td>{{e2e-graph-B1000-reason-dev-150|temporal:accuracy|2}}</td><td>{{e2e-graph-B1000-reason-dev-150|null:accuracy|2}}</td><td>{{e2e-graph-B1000-reason-dev-150|accuracy|2}}</td><td>{{e2e-graph-B1000-reason-dev-150|total_tokens|0}}</td></tr>
+</table>
+<figure><img src="charts/answers.svg" alt="Доля верных ответов до и после"><figcaption>Рис. 7. Доля верных ответов по типам вопросов, 150 вопросов dev.</figcaption></figure>
+<div class="two">
+<div>
+<h3>Что мешало</h3>
+<p>Поиск находил факты, но генератор отвечал «Insufficient information»: с простым промптом так закончились {{e2e-graph-B1000-plain-dev-150|comparison:insufficient|0}} из 50 вопросов comparison и {{e2e-graph-B1000-plain-dev-150|temporal:insufficient|0}} из 34 temporal. Вопрос спрашивает, что пишут конкретные издания, а в выдержках не было ни издания, ни даты.</p>
+</div>
+<div>
+<h3>Что помогло</h3>
+<p>Выдержки сгруппированы по статьям с подписью «издание, дата». Модель сначала пишет по одному предложению на издание, потом ответ. Это в среднем {{e2e-graph-B1000-reason-dev-150|answer_completion_tokens|0}} токенов ответа вместо {{e2e-graph-B1000-plain-dev-150|answer_completion_tokens|0}}. Всё равно вдвое дешевле, чем BM25 с десятью чанками.</p>
+</div>
+</div>
+<p>Прирост к простому промпту на той же выборке: <b>{{pair|e2e-graph-B1000-reason-dev-150|accuracy|e2e-graph-B1000-plain-dev-150|accuracy}}</b>.</p>
+<h3>Насколько этому можно верить</h3>
+<ul>
+<li>В comparison чаще верно «Yes»: ответ «Yes» на всё дал бы 0.62 на этой выборке, в temporal 0.44. Простой промпт был хуже такой заглушки. Новый лучше, но на comparison запас небольшой.</li>
+<li>Промпт выбран на этих же 150 вопросах из четырёх вариантов, поэтому цифра немного завышена.</li>
+<li>Новый промпт смелее, и это проверено отдельно на null-вопросах. NULLTEXT</li>
+<li>Похожая картина опубликована для Multi-Meta-RAG с GPT-4: inference 0.951, comparison 0.382, temporal 0.256 (таблица 4, своё правило проверки). Сравнения трудны для генератора и при хорошем поиске.</li>
+</ul>
+<h3>Три вопроса для живого показа, все из dev</h3>
+<table>
+<tr><th>Вопрос</th><th class="left">О чём</th><th class="left">Что находит система</th><th>Ответ</th></tr>
+<tr><td>2047, comparison</td><td class="left">The Verge считает карту GameStop бесполезным подарком, а Polygon советует игры для Switch?</td><td class="left">первая же выдержка The Verge говорит, что карта полезна</td><td>No, верно</td></tr>
+<tr><td>630, temporal</td><td class="left">Еврокомиссия по данным TechCrunch занималась только подпиской Meta, не переходя к платформе X?</td><td class="left">четыре статьи с 10 октября по 18 декабря, три из них про X</td><td>No, верно</td></tr>
+<tr><td>24, null</td><td class="left">вопрос об изданиях, которых нет в корпусе</td><td class="left">Bloomberg и Al Jazeera чужие, отказ до поиска, 0 токенов</td><td>отказ, верно</td></tr>
+</table>
+</section>
 
 <section class="page">
 <h2>7. Ограничения и литература</h2>

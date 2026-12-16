@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
+from mhrag.answer import is_correct
 from mhrag.config import ARTIFACTS_DIR, RESULTS_DIR
 
 SAMPLES = 10000
@@ -39,6 +40,12 @@ PAIRS = [
     ("fusion-graph-compress-test", B1000, "graph-nlp-compress-test", B1000),
 ]
 
+NEW_ANSWERS = "e2e-graph-B1000-reason-dev-150"
+ANSWER_PAIRS = [
+    (NEW_ANSWERS, "accuracy", "e2e-bm25-header-k10-plain-dev-150", "accuracy"),
+    (NEW_ANSWERS, "accuracy", "e2e-graph-B1000-plain-dev-150", "accuracy"),
+]
+
 
 def find_dump(run: str) -> Path:
     found = sorted(ARTIFACTS_DIR.glob(f"*/runs/{run}.jsonl"), key=lambda path: path.stat().st_mtime)
@@ -50,6 +57,21 @@ def find_dump(run: str) -> Path:
 def read_metric(path: Path, metric: str) -> dict[int, float]:
     rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
     return {row["qid"]: row["metrics"][metric] for row in rows if "metrics" in row}
+
+
+def read_answers(run: str) -> dict[int, float]:
+    path = next(ARTIFACTS_DIR.glob(f"*/{run}.jsonl"), None)
+    if path is None:
+        raise FileNotFoundError(f"нет ответов прогона {run} в {ARTIFACTS_DIR}")
+    rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
+    return {row["qid"]: float(is_correct(row["answer"], row["gold"])) for row in rows}
+
+
+def paired_answers(run: str, baseline: str) -> np.ndarray:
+    ours, theirs = read_answers(run), read_answers(baseline)
+    if ours.keys() != theirs.keys():
+        raise ValueError(f"разные вопросы в {run} и {baseline}")
+    return np.array([ours[qid] - theirs[qid] for qid in sorted(ours)])
 
 
 def paired(left: Path, left_metric: str, right: Path, right_metric: str) -> np.ndarray:
@@ -69,9 +91,12 @@ def interval(differences: Sequence[float], samples: int = SAMPLES, seed: int = S
 
 def main() -> None:
     rows = []
-    for run, metric, baseline, baseline_metric in PAIRS:
+    for run, metric, baseline, baseline_metric in PAIRS + ANSWER_PAIRS:
         try:
-            differences = paired(find_dump(run), metric, find_dump(baseline), baseline_metric)
+            if metric == "accuracy":
+                differences = paired_answers(run, baseline)
+            else:
+                differences = paired(find_dump(run), metric, find_dump(baseline), baseline_metric)
         except FileNotFoundError as error:
             print(error)
             continue

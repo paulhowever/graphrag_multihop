@@ -83,6 +83,46 @@
       "high": 0.0105
     },
     {
+      "run": "fusion-graph-rerank-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": -0.0656,
+      "low": -0.0896,
+      "high": -0.0416
+    },
+    {
+      "run": "fusion-dense-rerank-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": -0.0732,
+      "low": -0.0979,
+      "high": -0.0484
+    },
+    {
+      "run": "fusion-graph-blend-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": 0.0122,
+      "low": -0.0033,
+      "high": 0.0277
+    },
+    {
+      "run": "fusion-dense-blend-dev",
+      "metric": "evidence_recall@10",
+      "baseline": "graph-nlp-dev",
+      "baseline_metric": "evidence_recall@10",
+      "questions": 451,
+      "difference": 0.0057,
+      "low": -0.0109,
+      "high": 0.0225
+    },
+    {
       "run": "fusion-bm25-equal-test",
       "metric": "evidence_recall@10",
       "baseline": "graph-nlp-test",
@@ -221,6 +261,26 @@
       "difference": 0.014,
       "low": 0.0058,
       "high": 0.0225
+    },
+    {
+      "run": "e2e-graph-B1000-reason-dev-150",
+      "metric": "accuracy",
+      "baseline": "e2e-bm25-header-k10-plain-dev-150",
+      "baseline_metric": "accuracy",
+      "questions": 150,
+      "difference": 0.2,
+      "low": 0.1267,
+      "high": 0.2733
+    },
+    {
+      "run": "e2e-graph-B1000-reason-dev-150",
+      "metric": "accuracy",
+      "baseline": "e2e-graph-B1000-plain-dev-150",
+      "baseline_metric": "accuracy",
+      "questions": 150,
+      "difference": 0.2,
+      "low": 0.1267,
+      "high": 0.2733
     }
   ]
 }
