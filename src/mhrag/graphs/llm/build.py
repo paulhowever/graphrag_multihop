@@ -36,7 +36,7 @@ class Index:
         return IndexCost(
             llm_prompt_tokens=sum(stage["prompt_tokens"] for stage in spent),
             llm_completion_tokens=sum(stage["completion_tokens"] for stage in spent),
-            seconds=self.ledger["local_seconds"] + sum(stage["wall_seconds"] for stage in spent),
+            seconds=self.ledger["local_seconds"] + sum(stage["request_seconds"] for stage in spent),
         )
 
 
@@ -44,7 +44,7 @@ def share_of(variant: str) -> float:
     return SHARES[variant] if variant in SHARES else float(variant)
 
 
-def spending(replies: Sequence[Reply], workers: int) -> dict:
+def spending(replies: Sequence[Reply]) -> dict:
     seconds = sum(reply.seconds for reply in replies)
     return {
         "calls": len(replies),
@@ -52,7 +52,6 @@ def spending(replies: Sequence[Reply], workers: int) -> dict:
         "completion_tokens": sum(reply.completion_tokens for reply in replies),
         "truncated": sum(reply.finish_reason == "length" for reply in replies),
         "request_seconds": round(seconds, 2),
-        "wall_seconds": round(seconds / workers, 2),
     }
 
 
@@ -109,8 +108,8 @@ def build_index(
         "chunks_total": len(ctx.table.chunks),
         "units_without_triples": sum(not e.triples for e in extractions),
         "units_retried": sum(len(e.replies) > 1 for e in extractions),
-        "extraction": spending([reply for e in extractions for reply in e.replies], settings.workers),
-        "summaries": spending(replies, settings.workers),
+        "extraction": spending([reply for e in extractions for reply in e.replies]),
+        "summaries": spending(replies),
         "local_seconds": round(local, 2),
         "graph": graph.stats
         | {

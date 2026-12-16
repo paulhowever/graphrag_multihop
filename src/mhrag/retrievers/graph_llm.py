@@ -17,9 +17,9 @@ SUMMARY_MODES = ("off", "items", "route")
 class Weights:
     damping: float = 0.5
     passage: float = 1.0
-    entity: float = 1.0
-    triple: float = 0.5
-    keyword: float = 0.5
+    entity: float = 0.1
+    triple: float = 0.0
+    keyword: float = 1.0
     source: float = 0.5
     community: float = 0.5
     mention: float = 1.0
