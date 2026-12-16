@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Граф знаний MultiHopRAG</title>
+<style>
+  body { margin: 0; font: 14px "Helvetica Neue", Arial, sans-serif; color: #191919; background: #fff; }
+  #bar { position: fixed; inset: 0 0 auto 0; display: flex; gap: 18px; align-items: center; padding: 10px 16px;
+         background: #fffffff0; border-bottom: 1px solid #e4e4e4; flex-wrap: wrap; z-index: 2; }
+  #bar input[type=search] { font: inherit; padding: 5px 9px; width: 210px; border: 1px solid #c9c9c9; border-radius: 6px; }
+  #bar label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  #info { position: fixed; right: 16px; top: 66px; width: 300px; max-height: 76vh; overflow: auto; padding: 12px 14px;
+          background: #fff; border: 1px solid #e4e4e4; border-radius: 8px; line-height: 1.45; }
+  #info h2 { font-size: 16px; margin: 0 0 4px; }
+  #info ul { margin: 8px 0 0; padding-left: 18px; }
+  .muted { color: #666; }
+  svg { width: 100vw; height: 100vh; display: block; cursor: grab; }
+  text { font-size: 11px; paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; }
+  .node { cursor: pointer; }
+  .off { opacity: .1; }
+</style>
+</head>
+<body>
+<div id="bar"><input type="search" id="find" placeholder="найти узел" aria-label="найти узел"><span id="types"></span>
+<span class="muted" id="count"></span></div>
+<svg id="view"><g id="scene"><g id="edges"></g><g id="nodes"></g></g></svg>
+<div id="info"></div>
+<script>
+const data = __DATA__;
+const space = "http://www.w3.org/2000/svg";
+const make = (name, parent, attributes = {}) => {
+  const element = document.createElementNS(space, name);
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+  parent.appendChild(element);
+  return element;
+};
+const byId = new Map(data.nodes.map(node => [node.id, node]));
+const near = new Map(data.nodes.map(node => [node.id, []]));
+const edges = data.edges.map(edge => ({...edge, a: byId.get(edge.source), b: byId.get(edge.target)}));
+edges.forEach(edge => { near.get(edge.source).push(edge); near.get(edge.target).push(edge); });
+const width = innerWidth, height = innerHeight;
+data.nodes.forEach((node, i) => {
+  const angle = i * 2.4, radius = 14 * Math.sqrt(i);
+  node.x = width / 2 + radius * Math.cos(angle) * 3;
+  node.y = height / 2 + radius * Math.sin(angle) * 2;
+  node.vx = node.vy = 0;
+  node.r = node.id === data.center ? 15 : 5 + Math.min(7, Math.sqrt(near.get(node.id).length));
+});
+const step = heat => {
+  for (const a of data.nodes) {
+    a.vx += (width / 2 - a.x) * 0.0035;
+    a.vy += (height / 2 - a.y) * 0.006;
+    for (const b of data.nodes) {
+      if (a === b) continue;
+      const dx = a.x - b.x, dy = a.y - b.y, distance = Math.max(80, dx * dx + dy * dy);
+      a.vx += dx / distance * 24;
+      a.vy += dy / distance * 24;
+    }
+  }
+  for (const {a, b} of edges) {
+    const dx = b.x - a.x, dy = b.y - a.y, length = Math.hypot(dx, dy) || 1, pull = (length - 130) / length * 0.008;
+    a.vx += dx * pull; a.vy += dy * pull; b.vx -= dx * pull; b.vy -= dy * pull;
+  }
+  for (const node of data.nodes) {
+    if (node.fixed) { node.vx = node.vy = 0; continue; }
+    node.vx *= 0.6; node.vy *= 0.6;
+    node.x += node.vx * heat; node.y += node.vy * heat;
+  }
+};
+for (let i = 0; i < 400; i++) step(1 - i / 500);
+const lines = document.getElementById("edges"), dots = document.getElementById("nodes");
+const tints = {about: data.colors.article, published_by: data.colors.source};
+edges.forEach(edge => {
+  edge.line = make("line", lines, {stroke: tints[edge.type] || "#b9c9dc", "stroke-width": 0.6 + Math.log1p(edge.weight) * 0.7});
+  make("title", edge.line).textContent = `${data.kinds[edge.type]}, вес ${edge.weight}`;
+});
+const short = text => text.length > 34 ? text.slice(0, 33) + "…" : text;
+data.nodes.forEach(node => {
+  node.group = make("g", dots, {class: "node"});
+  make("circle", node.group, {r: node.r, fill: data.colors[node.type], stroke: "#fff", "stroke-width": 2});
+  make("text", node.group, {y: node.r + 12, "text-anchor": "middle"}).textContent = short(node.label);
+  make("title", node.group).textContent = node.label;
+});
+const place = () => {
+  edges.forEach(({line, a, b}) => {
+    line.setAttribute("x1", a.x); line.setAttribute("y1", a.y); line.setAttribute("x2", b.x); line.setAttribute("y2", b.y);
+  });
+  data.nodes.forEach(node => node.group.setAttribute("transform", `translate(${node.x},${node.y})`));
+};
+place();
+const hidden = new Set();
+let picked = null;
+const refresh = () => {
+  const close = picked && new Set([picked.id, ...near.get(picked.id).flatMap(edge => [edge.source, edge.target])]);
+  const query = document.getElementById("find").value.trim().toLowerCase();
+  const visible = node => !hidden.has(node.type);
+  data.nodes.forEach(node => {
+    node.group.style.display = visible(node) ? "" : "none";
+    const match = !query || node.label.toLowerCase().includes(query);
+    node.group.classList.toggle("off", !match || Boolean(close && !close.has(node.id)));
+  });
+  edges.forEach(edge => {
+    edge.line.style.display = visible(edge.a) && visible(edge.b) ? "" : "none";
+    edge.line.classList.toggle("off", Boolean(picked) && edge.a !== picked && edge.b !== picked);
+  });
+};
+const show = node => {
+  picked = node;
+  const info = document.getElementById("info");
+  info.replaceChildren();
+  const add = (name, text, kind = "") => {
+    const element = document.createElement(name);
+    element.textContent = text;
+    element.className = kind;
+    info.appendChild(element);
+    return element;
+  };
+  if (!node) {
+    add("h2", byId.get(data.center).label);
+    add("div", "Нажмите на узел, чтобы увидеть его связи. Узлы можно двигать, колесо меняет масштаб.", "muted");
+    return refresh();
+  }
+  add("h2", node.label);
+  add("div", `${data.names[node.type]}, ${node.id}`, "muted");
+  const list = add("ul", "");
+  [...near.get(node.id)].sort((x, y) => y.weight - x.weight).forEach(edge => {
+    const item = document.createElement("li");
+    item.textContent = `${(edge.a === node ? edge.b : edge.a).label}: ${data.kinds[edge.type]}, вес ${edge.weight}`;
+    list.appendChild(item);
+  });
+  refresh();
+};
+const bar = document.getElementById("types");
+bar.style.cssText = "display:flex;gap:14px";
+Object.entries(data.names).forEach(([type, name]) => {
+  const label = document.createElement("label"), box = document.createElement("input"), dot = document.createElement("span");
+  box.type = "checkbox"; box.checked = true;
+  dot.className = "dot"; dot.style.background = data.colors[type];
+  box.onchange = () => { box.checked ? hidden.delete(type) : hidden.add(type); refresh(); };
+  label.append(box, dot, name);
+  bar.appendChild(label);
+});
+document.getElementById("count").textContent = `узлов ${data.nodes.length}, рёбер ${edges.length}`;
+document.getElementById("find").oninput = refresh;
+const view = document.getElementById("view"), scene = document.getElementById("scene");
+let scale = 1, left = 0, top0 = 0, drag = null;
+const move = () => scene.setAttribute("transform", `translate(${left},${top0}) scale(${scale})`);
+view.addEventListener("wheel", event => {
+  event.preventDefault();
+  const next = Math.min(5, Math.max(0.3, scale * Math.exp(-event.deltaY * 0.0015)));
+  left = event.clientX - (event.clientX - left) * next / scale;
+  top0 = event.clientY - (event.clientY - top0) * next / scale;
+  scale = next;
+  move();
+}, {passive: false});
+view.addEventListener("pointerdown", event => {
+  const node = data.nodes.find(item => item.group.contains(event.target));
+  drag = {node, x: event.clientX, y: event.clientY, moved: false};
+});
+addEventListener("pointermove", event => {
+  if (!drag) return;
+  const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  Object.assign(drag, {x: event.clientX, y: event.clientY, moved: true});
+  if (drag.node) { drag.node.x += dx / scale; drag.node.y += dy / scale; place(); } else { left += dx; top0 += dy; move(); }
+});
+addEventListener("pointerup", () => { if (drag && !drag.moved) show(drag.node || null); drag = null; });
+const xs = data.nodes.map(node => node.x), ys = data.nodes.map(node => node.y);
+const [x0, x1, y0, y1] = [Math.min(...xs) - 80, Math.max(...xs) + 80, Math.min(...ys) - 30, Math.max(...ys) + 40];
+scale = Math.min(1.6, width / (x1 - x0), (height - 60) / (y1 - y0));
+left = width / 2 - scale * (x0 + x1) / 2;
+top0 = 55 + (height - 60) / 2 - scale * (y0 + y1) / 2;
+move();
+show(null);
+</script>
+</body>
+</html>

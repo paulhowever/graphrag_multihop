@@ -6,7 +6,7 @@ from pathlib import Path
 import matplotlib
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-from matplotlib.ticker import FuncFormatter, NullLocator
+from matplotlib.ticker import FuncFormatter, MultipleLocator, NullLocator
 
 from mhrag.config import RESULTS_DIR, ROOT
 
@@ -26,6 +26,12 @@ LABELED = {
     "rerank-header=True-test": "rerank",
     "graph-nlp-test": "graph-nlp",
     "fusion-final-test": "итоговая цепочка",
+}
+ENDS = {
+    "fusion-final-test": ("итоговая цепочка", 8),
+    "graph-nlp-test": ("graph-nlp", -2),
+    "rerank-header=True-test": ("rerank", 3),
+    "bm25-header=True-test": ("bm25", -6),
 }
 TYPES = {"comparison_query": "comparison", "inference_query": "inference", "temporal_query": "temporal"}
 STEPS = [
@@ -149,7 +155,8 @@ def save(figure, name: str, folder: Path) -> None:
 
 
 def write(axes, text: str, xy, offset=(6, 0), **params):
-    style = {"fontsize": 8, "color": INK, "va": "center", **params}
+    box = {"facecolor": "white", "edgecolor": "none", "pad": 0.8, "alpha": 0.9}
+    style = {"fontsize": 8, "color": INK, "va": "center", "bbox": box, "zorder": 6, **params}
     axes.annotate(text, xy, xytext=offset, textcoords="offset points", **style)
 
 
@@ -168,24 +175,34 @@ def tokens_chart(runs: dict[str, dict], folder: Path) -> list[Point]:
         axes.plot(xs, ys, color=color, lw=1.8 if named else 0.7, alpha=1 if named else 0.45, zorder=2)
         dot(axes, xs, ys, color, 6 if named else 3.5, alpha=1 if named else 0.5, zorder=3)
     best = front(quality_points(runs))
-    axes.plot([p.x for p in best], [p.y for p in best], color=INK, lw=1.1, ls=(0, (5, 3)), zorder=4)
-    axes.plot([p.x for p in best], [p.y for p in best], "o", ms=9, mfc="none", mec=INK, mew=0.9, zorder=5)
-    marks = [("rerank-header=True-test", "@10", (7, -11)), ("bm25-header=True-test", "@B500", (7, -8))]
-    marks += [("graph-nlp-test", "@10", (8, -8)), ("fusion-final-test", "@B1000", (-8, 14))]
-    for run, level, offset in marks:
-        point = next((p for p in quality_points(runs) if p.run == run and p.level == level), None)
-        if point:
-            side = "right" if offset[0] < 0 else "left"
-            write(axes, f"{LABELED[run]}: {point.y:.3f}", (point.x, point.y), offset, ha=side)
+    axes.plot([p.x for p in best], [p.y for p in best], color=INK, lw=0.9, ls=(0, (5, 3)), zorder=1)
+    axes.plot([p.x for p in best], [p.y for p in best], "o", ms=8, mfc="none", mec=INK, mew=0.8, zorder=5)
+    for run, name in ENDS.items():
+        if run in runs:
+            last = run_points(run, runs[run])[-1]
+            write(axes, name[0], (4250, last.y), (4, name[1]), bbox=None)
     for run, summary in runs.items():
         if family(summary) == "llm":
             last = run_points(run, summary)[-1]
-            write(axes, run.removesuffix("-test"), (last.x, last.y))
+            write(axes, run.removesuffix("-test"), (last.x, last.y), (9, 0), bbox=None)
+    if {"rerank-header=True-test", "fusion-final-test"} <= runs.keys():
+        points = {(p.run, p.level): p for p in quality_points(runs)}
+        rival, ours = points["rerank-header=True-test", "@10"], points["fusion-final-test", "@B1000"]
+        axes.plot([0, rival.x], [rival.y] * 2, color=MUTED, lw=1.1, ls=(0, (6, 4)), zorder=1)
+        write(axes, f"rerank@10: {rival.y:.3f} за {rival.x:.0f} токенов", (100, rival.y), (2, 7), bbox=None)
+        write(
+            axes,
+            f"итог: {ours.y:.3f} за {ours.x:.0f} токенов",
+            (ours.x, ours.y),
+            (-8, 12),
+            ha="right",
+            bbox=None,
+        )
     axes.set_xscale("log")
     axes.set_xticks([100, 250, 500, 1000, 2000, 4000])
     axes.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:.0f}"))
     axes.xaxis.set_minor_locator(NullLocator())
-    axes.set_xlim(95, 5200)
+    axes.set_xlim(95, 8200)
     axes.set_ylim(0, 0.9)
     axes.grid(True)
     axes.set_xlabel("токенов на запрос в среднем, логарифмическая шкала")
@@ -211,14 +228,15 @@ def index_chart(runs: dict[str, dict], folder: Path) -> list[Point]:
     points = [
         Point(r, "@10", index_tokens(s), s["metrics"]["overall"][f"{RECALL}@10"]) for r, s in whole.items()
     ]
-    figure, axes = plt.subplots(figsize=(7.2, 2.9))
+    figure, axes = plt.subplots(figsize=(7.2, 2.7))
     best = front(points)
     for point in points:
         kind = family(whole[point.run])
         dot(axes, point.x, point.y, COLORS[kind], 9 if point in best else 7, clip_on=False, zorder=3)
         if point.run in LABELED or kind == "llm":
             name = LABELED.get(point.run, point.run.removesuffix("-test"))
-            write(axes, f"{name}: {point.y:.3f}", (point.x, point.y), (9, 0))
+            shift = {"rerank": 3, "bm25": -3, "graph-nlp": -6}.get(name, 0)
+            write(axes, f"{name}: {point.y:.3f}", (point.x, point.y), (11, shift), bbox=None)
     axes.plot([p.x for p in best], [p.y for p in best], "o", ms=13, mfc="none", mec=INK, mew=1, clip_on=False)
     top = max([1e7, *(p.x * 3 for p in points)])
     if best:
@@ -233,6 +251,8 @@ def index_chart(runs: dict[str, dict], folder: Path) -> list[Point]:
     axes.xaxis.set_minor_locator(NullLocator())
     axes.set_xlim(0, top)
     axes.set_ylim(0.4, 0.8)
+    axes.set_yticks([0.4, 0.5, 0.6, 0.7, 0.8])
+    axes.tick_params(axis="y", pad=8)
     axes.grid(True)
     axes.set_xlabel("токенов LLM на построение индекса")
     axes.set_ylabel("полнота фактов@10")
@@ -257,11 +277,13 @@ def forest(axes, rows: list[tuple[str, dict]], color: str) -> None:
     for place, (_, row) in enumerate(rows):
         axes.plot([row["low"], row["high"]], [place, place], color=color, lw=2, solid_capstyle="round")
         dot(axes, row["difference"], place, color, 7)
-        write(axes, f"{row['difference']:+.3f}".replace("-", "−"), (row["high"], place), (7, 0))
+        text = f"{row['difference']:+.3f}".replace("-", "−")
+        axes.text(1.02, place, text, transform=axes.get_yaxis_transform(), va="center", fontsize=8, color=INK)
     axes.axvline(0, color=MUTED, lw=1.2, ls=(0, (6, 4)), zorder=1)
     axes.set_yticks(range(len(rows)), [name for name, _ in rows], color=INK)
     axes.set_ylim(len(rows) - 0.5, -0.5)
     axes.grid(True, axis="x")
+    axes.xaxis.set_major_locator(MultipleLocator(0.05))
     axes.spines["left"].set_visible(False)
 
 
@@ -282,7 +304,7 @@ def ablation_chart(dev: dict[str, dict], pairs: dict, folder: Path) -> None:
     left.set_xlabel("полнота фактов@10, dev")
     rows = [(name, pairs[run, "graph-nlp-dev"]) for run, name in REMOVED if (run, "graph-nlp-dev") in pairs]
     forest(right, rows, COLORS["graph"])
-    right.set_xlim(-0.105, 0.04)
+    right.set_xlim(-0.105, 0.02)
     right.set_title("Из полной версии убрана одна часть")
     right.set_xlabel("изменение полноты, 95% интервал")
     figure.tight_layout(w_pad=1.5)
@@ -296,7 +318,7 @@ def fusion_chart(pairs: dict, folder: Path) -> None:
     rows.sort(key=lambda pair: -pair[1]["difference"])
     figure, axes = plt.subplots(figsize=(7.2, 0.27 * len(rows) + 0.7))
     forest(axes, rows, COLORS["graph"])
-    axes.set_xlim(-0.125, 0.045)
+    axes.set_xlim(-0.125, 0.03)
     axes.set_xlabel("изменение полноты фактов@10 против одного graph-nlp, dev, 95% интервал")
     save(figure, "fusion", folder)
 

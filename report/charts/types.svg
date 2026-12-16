@@ -1312,199 +1312,6 @@ L 37.693594 25.6875
 L 238.573594 164.2875 
 " style="fill: none; stroke: #e4e4e4; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
-   <g id="text_11">
-    <!-- 0.72 -->
-    <g style="fill: #191919" transform="translate(48.076108 61.68006) scale(0.07 -0.07)">
-     <defs>
-      <path id="HelveticaNeue-1e" d="M 3258 3994 
-L 3258 4461 
-L 320 4461 
-L 320 3949 
-L 2701 3949 
-Q 2342 3571 2032 3123 
-Q 1722 2675 1485 2172 
-Q 1248 1670 1097 1123 
-Q 947 576 909 0 
-L 1517 0 
-Q 1549 531 1696 1094 
-Q 1843 1658 2076 2189 
-Q 2310 2720 2611 3187 
-Q 2912 3654 3258 3994 
-z
-" transform="scale(0.015625)"/>
-     </defs>
-     <use xlink:href="#HelveticaNeue-17"/>
-     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
-     <use xlink:href="#HelveticaNeue-1e" transform="translate(83.390625 0)"/>
-     <use xlink:href="#HelveticaNeue-19" transform="translate(138.984375 0)"/>
-    </g>
-   </g>
-   <g id="text_12">
-    <!-- 0.52 -->
-    <g style="fill: #191919" transform="translate(113.797622 89.96832) scale(0.07 -0.07)">
-     <defs>
-      <path id="HelveticaNeue-1c" d="M 3008 3981 
-L 3008 4461 
-L 768 4461 
-L 346 2106 
-L 813 2080 
-Q 973 2272 1181 2390 
-Q 1389 2509 1658 2509 
-Q 1888 2509 2077 2432 
-Q 2266 2355 2400 2217 
-Q 2534 2080 2608 1891 
-Q 2682 1702 2682 1478 
-Q 2682 1210 2605 1008 
-Q 2528 806 2397 672 
-Q 2266 538 2090 470 
-Q 1914 403 1722 403 
-Q 1517 403 1347 464 
-Q 1178 525 1053 637 
-Q 928 749 854 899 
-Q 781 1050 768 1222 
-L 224 1222 
-Q 230 915 345 672 
-Q 461 429 659 265 
-Q 858 102 1117 16 
-Q 1376 -70 1670 -70 
-Q 2067 -70 2364 54 
-Q 2662 179 2860 390 
-Q 3059 602 3158 874 
-Q 3258 1146 3258 1434 
-Q 3258 1824 3142 2115 
-Q 3027 2406 2828 2601 
-Q 2630 2797 2361 2893 
-Q 2093 2989 1792 2989 
-Q 1562 2989 1328 2909 
-Q 1094 2829 947 2662 
-L 934 2675 
-L 1178 3981 
-L 3008 3981 
-z
-" transform="scale(0.015625)"/>
-     </defs>
-     <use xlink:href="#HelveticaNeue-17"/>
-     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
-     <use xlink:href="#HelveticaNeue-1c" transform="translate(83.390625 0)"/>
-     <use xlink:href="#HelveticaNeue-19" transform="translate(138.984375 0)"/>
-    </g>
-   </g>
-   <g id="text_13">
-    <!-- 0.57 -->
-    <g style="fill: #191919" transform="translate(179.519137 83.20464) scale(0.07 -0.07)">
-     <use xlink:href="#HelveticaNeue-17"/>
-     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
-     <use xlink:href="#HelveticaNeue-1c" transform="translate(83.390625 0)"/>
-     <use xlink:href="#HelveticaNeue-1e" transform="translate(138.984375 0)"/>
-    </g>
-   </g>
-   <g id="text_14">
-    <!-- 0.74 -->
-    <g style="fill: #191919" transform="translate(65.601845 58.617) scale(0.07 -0.07)">
-     <use xlink:href="#HelveticaNeue-17"/>
-     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
-     <use xlink:href="#HelveticaNeue-1e" transform="translate(83.390625 0)"/>
-     <use xlink:href="#HelveticaNeue-1b" transform="translate(138.984375 0)"/>
-    </g>
-   </g>
-   <g id="text_15">
-    <!-- 0.53 -->
-    <g style="fill: #191919" transform="translate(131.323359 88.54074) scale(0.07 -0.07)">
-     <defs>
-      <path id="HelveticaNeue-1a" d="M 1395 2592 
-L 1395 2131 
-Q 1549 2150 1722 2150 
-Q 1926 2150 2102 2096 
-Q 2278 2042 2406 1930 
-Q 2534 1818 2611 1654 
-Q 2688 1491 2688 1280 
-Q 2688 1075 2608 912 
-Q 2528 749 2393 637 
-Q 2259 525 2080 464 
-Q 1901 403 1702 403 
-Q 1235 403 992 681 
-Q 749 960 736 1402 
-L 192 1402 
-Q 186 1050 291 774 
-Q 397 499 595 310 
-Q 794 122 1075 26 
-Q 1357 -70 1702 -70 
-Q 2022 -70 2307 16 
-Q 2592 102 2803 275 
-Q 3014 448 3139 707 
-Q 3264 966 3264 1306 
-Q 3264 1715 3062 2016 
-Q 2861 2317 2445 2406 
-L 2445 2419 
-Q 2714 2541 2893 2777 
-Q 3072 3014 3072 3322 
-Q 3072 3635 2966 3865 
-Q 2861 4096 2675 4243 
-Q 2490 4390 2237 4464 
-Q 1984 4538 1690 4538 
-Q 1350 4538 1091 4429 
-Q 832 4320 659 4128 
-Q 486 3936 393 3667 
-Q 301 3398 288 3072 
-L 832 3072 
-Q 832 3270 883 3449 
-Q 934 3629 1040 3763 
-Q 1146 3898 1309 3978 
-Q 1472 4058 1690 4058 
-Q 2035 4058 2265 3875 
-Q 2496 3693 2496 3328 
-Q 2496 3149 2425 3008 
-Q 2355 2867 2236 2774 
-Q 2118 2682 1961 2634 
-Q 1805 2586 1632 2586 
-L 1517 2586 
-Q 1485 2586 1453 2586 
-Q 1427 2586 1395 2592 
-z
-" transform="scale(0.015625)"/>
-     </defs>
-     <use xlink:href="#HelveticaNeue-17"/>
-     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
-     <use xlink:href="#HelveticaNeue-1c" transform="translate(83.390625 0)"/>
-     <use xlink:href="#HelveticaNeue-1a" transform="translate(138.984375 0)"/>
-    </g>
-   </g>
-   <g id="text_16">
-    <!-- 0.60 -->
-    <g style="fill: #191919" transform="translate(197.044874 79.14366) scale(0.07 -0.07)">
-     <use xlink:href="#HelveticaNeue-17"/>
-     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
-     <use xlink:href="#HelveticaNeue-1d" transform="translate(83.390625 0)"/>
-     <use xlink:href="#HelveticaNeue-17" transform="translate(138.984375 0)"/>
-    </g>
-   </g>
-   <g id="text_17">
-    <!-- 0.81 -->
-    <g style="fill: #191919" transform="translate(83.127582 49.23378) scale(0.07 -0.07)">
-     <use xlink:href="#HelveticaNeue-17"/>
-     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
-     <use xlink:href="#HelveticaNeue-1f" transform="translate(83.390625 0)"/>
-     <use xlink:href="#HelveticaNeue-18" transform="translate(138.984375 0)"/>
-    </g>
-   </g>
-   <g id="text_18">
-    <!-- 0.65 -->
-    <g style="fill: #191919" transform="translate(148.849097 72.37998) scale(0.07 -0.07)">
-     <use xlink:href="#HelveticaNeue-17"/>
-     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
-     <use xlink:href="#HelveticaNeue-1d" transform="translate(83.390625 0)"/>
-     <use xlink:href="#HelveticaNeue-1c" transform="translate(138.984375 0)"/>
-    </g>
-   </g>
-   <g id="text_19">
-    <!-- 0.70 -->
-    <g style="fill: #191919" transform="translate(214.570611 65.00646) scale(0.07 -0.07)">
-     <use xlink:href="#HelveticaNeue-17"/>
-     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
-     <use xlink:href="#HelveticaNeue-1e" transform="translate(83.390625 0)"/>
-     <use xlink:href="#HelveticaNeue-17" transform="translate(138.984375 0)"/>
-    </g>
-   </g>
    <g id="legend_1">
     <g id="patch_14">
      <path d="M 45.185297 17.34 
@@ -1514,7 +1321,7 @@ L 45.185297 12.09
 z
 " style="fill: #c9c9c9"/>
     </g>
-    <g id="text_20">
+    <g id="text_11">
      <!-- bm25 -->
      <g transform="translate(66.185297 17.34) scale(0.075 -0.075)">
       <defs>
@@ -1560,6 +1367,45 @@ Q 2867 2355 2928 2134
 Q 2989 1914 2989 1683 
 z
 " transform="scale(0.015625)"/>
+       <path id="HelveticaNeue-1c" d="M 3008 3981 
+L 3008 4461 
+L 768 4461 
+L 346 2106 
+L 813 2080 
+Q 973 2272 1181 2390 
+Q 1389 2509 1658 2509 
+Q 1888 2509 2077 2432 
+Q 2266 2355 2400 2217 
+Q 2534 2080 2608 1891 
+Q 2682 1702 2682 1478 
+Q 2682 1210 2605 1008 
+Q 2528 806 2397 672 
+Q 2266 538 2090 470 
+Q 1914 403 1722 403 
+Q 1517 403 1347 464 
+Q 1178 525 1053 637 
+Q 928 749 854 899 
+Q 781 1050 768 1222 
+L 224 1222 
+Q 230 915 345 672 
+Q 461 429 659 265 
+Q 858 102 1117 16 
+Q 1376 -70 1670 -70 
+Q 2067 -70 2364 54 
+Q 2662 179 2860 390 
+Q 3059 602 3158 874 
+Q 3258 1146 3258 1434 
+Q 3258 1824 3142 2115 
+Q 3027 2406 2828 2601 
+Q 2630 2797 2361 2893 
+Q 2093 2989 1792 2989 
+Q 1562 2989 1328 2909 
+Q 1094 2829 947 2662 
+L 934 2675 
+L 1178 3981 
+L 3008 3981 
+z
+" transform="scale(0.015625)"/>
       </defs>
       <use xlink:href="#HelveticaNeue-49"/>
       <use xlink:href="#HelveticaNeue-54" transform="translate(59.296875 0)"/>
@@ -1575,7 +1421,7 @@ L 100.368891 12.09
 z
 " style="fill: #8a8a8a"/>
     </g>
-    <g id="text_21">
+    <g id="text_12">
      <!-- rerank -->
      <g transform="translate(121.368891 17.34) scale(0.075 -0.075)">
       <defs>
@@ -1611,7 +1457,7 @@ L 157.346625 12.09
 z
 " style="fill: #257de0"/>
     </g>
-    <g id="text_22">
+    <g id="text_13">
      <!-- graph-nlp -->
      <g transform="translate(178.346625 17.34) scale(0.075 -0.075)">
       <defs>
@@ -1713,6 +1559,230 @@ z
       <use xlink:href="#HelveticaNeue-53" transform="translate(353.796875 0)"/>
       <use xlink:href="#HelveticaNeue-57" transform="translate(376 0)"/>
      </g>
+    </g>
+   </g>
+   <g id="text_14">
+    <g id="patch_17">
+     <path d="M 47.306108 63.94106 
+L 62.466576 63.94106 
+L 62.466576 54.24606 
+L 47.306108 54.24606 
+z
+" style="fill: #ffffff; opacity: 0.9"/>
+    </g>
+    <!-- 0.72 -->
+    <g style="fill: #191919" transform="translate(48.076108 61.68006) scale(0.07 -0.07)">
+     <defs>
+      <path id="HelveticaNeue-1e" d="M 3258 3994 
+L 3258 4461 
+L 320 4461 
+L 320 3949 
+L 2701 3949 
+Q 2342 3571 2032 3123 
+Q 1722 2675 1485 2172 
+Q 1248 1670 1097 1123 
+Q 947 576 909 0 
+L 1517 0 
+Q 1549 531 1696 1094 
+Q 1843 1658 2076 2189 
+Q 2310 2720 2611 3187 
+Q 2912 3654 3258 3994 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#HelveticaNeue-17"/>
+     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
+     <use xlink:href="#HelveticaNeue-1e" transform="translate(83.390625 0)"/>
+     <use xlink:href="#HelveticaNeue-19" transform="translate(138.984375 0)"/>
+    </g>
+   </g>
+   <g id="text_15">
+    <g id="patch_18">
+     <path d="M 113.027622 92.22932 
+L 128.188091 92.22932 
+L 128.188091 82.53432 
+L 113.027622 82.53432 
+z
+" style="fill: #ffffff; opacity: 0.9"/>
+    </g>
+    <!-- 0.52 -->
+    <g style="fill: #191919" transform="translate(113.797622 89.96832) scale(0.07 -0.07)">
+     <use xlink:href="#HelveticaNeue-17"/>
+     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
+     <use xlink:href="#HelveticaNeue-1c" transform="translate(83.390625 0)"/>
+     <use xlink:href="#HelveticaNeue-19" transform="translate(138.984375 0)"/>
+    </g>
+   </g>
+   <g id="text_16">
+    <g id="patch_19">
+     <path d="M 178.749137 85.46564 
+L 193.909605 85.46564 
+L 193.909605 75.77064 
+L 178.749137 75.77064 
+z
+" style="fill: #ffffff; opacity: 0.9"/>
+    </g>
+    <!-- 0.57 -->
+    <g style="fill: #191919" transform="translate(179.519137 83.20464) scale(0.07 -0.07)">
+     <use xlink:href="#HelveticaNeue-17"/>
+     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
+     <use xlink:href="#HelveticaNeue-1c" transform="translate(83.390625 0)"/>
+     <use xlink:href="#HelveticaNeue-1e" transform="translate(138.984375 0)"/>
+    </g>
+   </g>
+   <g id="text_17">
+    <g id="patch_20">
+     <path d="M 64.831845 60.878 
+L 79.992314 60.878 
+L 79.992314 51.183 
+L 64.831845 51.183 
+z
+" style="fill: #ffffff; opacity: 0.9"/>
+    </g>
+    <!-- 0.74 -->
+    <g style="fill: #191919" transform="translate(65.601845 58.617) scale(0.07 -0.07)">
+     <use xlink:href="#HelveticaNeue-17"/>
+     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
+     <use xlink:href="#HelveticaNeue-1e" transform="translate(83.390625 0)"/>
+     <use xlink:href="#HelveticaNeue-1b" transform="translate(138.984375 0)"/>
+    </g>
+   </g>
+   <g id="text_18">
+    <g id="patch_21">
+     <path d="M 130.553359 90.80174 
+L 145.713828 90.80174 
+L 145.713828 81.10674 
+L 130.553359 81.10674 
+z
+" style="fill: #ffffff; opacity: 0.9"/>
+    </g>
+    <!-- 0.53 -->
+    <g style="fill: #191919" transform="translate(131.323359 88.54074) scale(0.07 -0.07)">
+     <defs>
+      <path id="HelveticaNeue-1a" d="M 1395 2592 
+L 1395 2131 
+Q 1549 2150 1722 2150 
+Q 1926 2150 2102 2096 
+Q 2278 2042 2406 1930 
+Q 2534 1818 2611 1654 
+Q 2688 1491 2688 1280 
+Q 2688 1075 2608 912 
+Q 2528 749 2393 637 
+Q 2259 525 2080 464 
+Q 1901 403 1702 403 
+Q 1235 403 992 681 
+Q 749 960 736 1402 
+L 192 1402 
+Q 186 1050 291 774 
+Q 397 499 595 310 
+Q 794 122 1075 26 
+Q 1357 -70 1702 -70 
+Q 2022 -70 2307 16 
+Q 2592 102 2803 275 
+Q 3014 448 3139 707 
+Q 3264 966 3264 1306 
+Q 3264 1715 3062 2016 
+Q 2861 2317 2445 2406 
+L 2445 2419 
+Q 2714 2541 2893 2777 
+Q 3072 3014 3072 3322 
+Q 3072 3635 2966 3865 
+Q 2861 4096 2675 4243 
+Q 2490 4390 2237 4464 
+Q 1984 4538 1690 4538 
+Q 1350 4538 1091 4429 
+Q 832 4320 659 4128 
+Q 486 3936 393 3667 
+Q 301 3398 288 3072 
+L 832 3072 
+Q 832 3270 883 3449 
+Q 934 3629 1040 3763 
+Q 1146 3898 1309 3978 
+Q 1472 4058 1690 4058 
+Q 2035 4058 2265 3875 
+Q 2496 3693 2496 3328 
+Q 2496 3149 2425 3008 
+Q 2355 2867 2236 2774 
+Q 2118 2682 1961 2634 
+Q 1805 2586 1632 2586 
+L 1517 2586 
+Q 1485 2586 1453 2586 
+Q 1427 2586 1395 2592 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#HelveticaNeue-17"/>
+     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
+     <use xlink:href="#HelveticaNeue-1c" transform="translate(83.390625 0)"/>
+     <use xlink:href="#HelveticaNeue-1a" transform="translate(138.984375 0)"/>
+    </g>
+   </g>
+   <g id="text_19">
+    <g id="patch_22">
+     <path d="M 196.274874 81.40466 
+L 211.435343 81.40466 
+L 211.435343 71.70966 
+L 196.274874 71.70966 
+z
+" style="fill: #ffffff; opacity: 0.9"/>
+    </g>
+    <!-- 0.60 -->
+    <g style="fill: #191919" transform="translate(197.044874 79.14366) scale(0.07 -0.07)">
+     <use xlink:href="#HelveticaNeue-17"/>
+     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
+     <use xlink:href="#HelveticaNeue-1d" transform="translate(83.390625 0)"/>
+     <use xlink:href="#HelveticaNeue-17" transform="translate(138.984375 0)"/>
+    </g>
+   </g>
+   <g id="text_20">
+    <g id="patch_23">
+     <path d="M 82.357582 51.49478 
+L 97.518051 51.49478 
+L 97.518051 41.79978 
+L 82.357582 41.79978 
+z
+" style="fill: #ffffff; opacity: 0.9"/>
+    </g>
+    <!-- 0.81 -->
+    <g style="fill: #191919" transform="translate(83.127582 49.23378) scale(0.07 -0.07)">
+     <use xlink:href="#HelveticaNeue-17"/>
+     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
+     <use xlink:href="#HelveticaNeue-1f" transform="translate(83.390625 0)"/>
+     <use xlink:href="#HelveticaNeue-18" transform="translate(138.984375 0)"/>
+    </g>
+   </g>
+   <g id="text_21">
+    <g id="patch_24">
+     <path d="M 148.079097 74.64098 
+L 163.239565 74.64098 
+L 163.239565 64.94598 
+L 148.079097 64.94598 
+z
+" style="fill: #ffffff; opacity: 0.9"/>
+    </g>
+    <!-- 0.65 -->
+    <g style="fill: #191919" transform="translate(148.849097 72.37998) scale(0.07 -0.07)">
+     <use xlink:href="#HelveticaNeue-17"/>
+     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
+     <use xlink:href="#HelveticaNeue-1d" transform="translate(83.390625 0)"/>
+     <use xlink:href="#HelveticaNeue-1c" transform="translate(138.984375 0)"/>
+    </g>
+   </g>
+   <g id="text_22">
+    <g id="patch_25">
+     <path d="M 213.800611 67.26746 
+L 228.96108 67.26746 
+L 228.96108 57.57246 
+L 213.800611 57.57246 
+z
+" style="fill: #ffffff; opacity: 0.9"/>
+    </g>
+    <!-- 0.70 -->
+    <g style="fill: #191919" transform="translate(214.570611 65.00646) scale(0.07 -0.07)">
+     <use xlink:href="#HelveticaNeue-17"/>
+     <use xlink:href="#HelveticaNeue-15" transform="translate(55.59375 0)"/>
+     <use xlink:href="#HelveticaNeue-1e" transform="translate(83.390625 0)"/>
+     <use xlink:href="#HelveticaNeue-17" transform="translate(138.984375 0)"/>
     </g>
    </g>
   </g>
