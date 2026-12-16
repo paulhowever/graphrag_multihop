@@ -36,30 +36,35 @@ def core(graph, center: str, entities: int, articles: int) -> nx.Graph:
         if article in view:
             view.add_node(source, type="source", label=labels[source])
             view.add_edge(article, source, type="published_by", weight=1)
-    return view
+    stable = nx.Graph()
+    stable.add_nodes_from(sorted(view.nodes(data=True), key=lambda node: node[0]))
+    edges = [(*sorted((left, right)), data) for left, right, data in view.edges(data=True)]
+    stable.add_edges_from(sorted(edges, key=lambda edge: edge[:2]))
+    return stable
 
 
 def shorten(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
 
 
-def fan(nodes: list[str], start: float, end: float, width: float, height: float) -> dict[str, tuple]:
-    share = (end - start) / max(1, len(nodes) - 1)
-    angles = [math.radians(start + share * number) for number in range(len(nodes))]
-    return {
-        node: (width * math.cos(angle), height * math.sin(angle))
-        for node, angle in zip(nodes, angles, strict=True)
-    }
+def arc(nodes: list[str], side: int, width: float, height: float) -> dict[str, tuple]:
+    places = {}
+    for number, node in enumerate(nodes):
+        level = 1 - 2 * (number + 0.5) / len(nodes)
+        places[node] = (side * width * math.sqrt(1 - level**2), height * level)
+    return places
 
 
 def arrange(view: nx.Graph, center: str) -> dict[str, tuple]:
     kinds = {kind: [n for n, k in view.nodes(data="type") if k == kind and n != center] for kind in COLORS}
+    order = sorted(kinds["entity"], key=lambda node: (-view.edges[center, node]["weight"], node))
+    order = order[::-2] + order[len(order) % 2 :: 2]
     articles = sorted(kinds["article"], key=lambda node: sorted(view.neighbors(node))[-1])
     sources = sorted(kinds["source"], key=lambda node: min(articles.index(a) for a in view.neighbors(node)))
     places = {center: (0.0, 0.0)}
-    places |= fan(kinds["entity"], 88, 272, 1.6, 1.05)
-    places |= fan(articles, -50, 50, 1.45, 1.1)
-    places |= fan(sources, -22, 22, 2.45, 1.1)
+    places |= arc(order, -1, 1.7, 1.15)
+    places |= arc(articles, 1, 1.25, 1.1)
+    places |= arc(sources, 1, 2.6, 0.9)
     return places
 
 

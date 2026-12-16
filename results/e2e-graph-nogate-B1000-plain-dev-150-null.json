@@ -1,0 +1,46 @@
+{
+  "run": "e2e-graph-nogate-B1000-plain-dev-150",
+  "config": {
+    "system": "graph-nogate-B1000",
+    "retriever": "compress",
+    "params": {
+      "base": "graph-nlp",
+      "weight": 0.5
+    },
+    "k": null,
+    "budget": 1000,
+    "prompt": "plain",
+    "model": "bonsai2-27b",
+    "split": "dev",
+    "sample": 150,
+    "seed": 42
+  },
+  "overall": {
+    "questions": 18,
+    "correct": 18,
+    "accuracy": 1.0,
+    "abstained": 0,
+    "insufficient": 18,
+    "llm_calls": 18,
+    "retrieval_llm_tokens": 0.0,
+    "context_tokens": 1000.0,
+    "answer_prompt_tokens": 1106.6,
+    "answer_completion_tokens": 3.0,
+    "total_tokens": 1109.6
+  },
+  "by_type": {
+    "null_query": {
+      "questions": 18,
+      "correct": 18,
+      "accuracy": 1.0,
+      "abstained": 0,
+      "insufficient": 18,
+      "llm_calls": 18,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 1000.0,
+      "answer_prompt_tokens": 1106.6,
+      "answer_completion_tokens": 3.0,
+      "total_tokens": 1109.6
+    }
+  }
+}

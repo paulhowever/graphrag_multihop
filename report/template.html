@@ -26,7 +26,9 @@
   td { text-align: right; border-bottom: 0.5pt solid #e4e4e4; padding: 2.5pt 5pt; font-variant-numeric: tabular-nums; }
   th:first-child, td:first-child { text-align: left; padding-left: 0; }
   tr.best td { font-weight: 700; background: #eef5fd; }
-  td.left, th.left { text-align: left; }
+  td { white-space: nowrap; }
+  td.left, td.text, th.left { text-align: left; white-space: normal; }
+  .page > h3:first-of-type { margin-top: 6pt; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; align-items: start; }
   .wide { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14pt; align-items: start; }
   ul, ol { margin: 0 0 6pt; padding-left: 14pt; }
@@ -40,7 +42,7 @@
 <section class="page">
 <h1>GraphRAG на MultiHopRAG</h1>
 <p class="muted">Павел Тищенко. Практическая работа: граф знаний по 609 новостным статьям против обычного RAG.</p>
-<p>Граф знаний, построенный без единого вызова LLM, находит больше нужных фактов, чем лучший обычный RAG, и тратит в 2.6 раза меньше токенов на запрос. Все цифры на этой странице получены на тестовой части: 2045 вопросов, которые не использовались при настройке.</p>
+<p>Граф знаний, построенный без единого вызова LLM, находит больше нужных фактов, чем лучший обычный RAG, и тратит в 2.6 раза меньше токенов на запрос. Цифры поиска на этой странице получены на тестовой части: 2045 вопросов, которые не использовались при настройке.</p>
 <div class="tiles">
   <div class="tile"><b>{{fusion-final-test|evidence_recall@B1000}}</b><span>полнота фактов у итоговой цепочки за {{fusion-final-test|query_tokens@B1000|0}} токена на запрос</span></div>
   <div class="tile"><b>{{rerank-header=True-test|evidence_recall@10}}</b><span>у лучшего обычного RAG за {{rerank-header=True-test|query_tokens@10|0}} токенов</span></div>
@@ -57,6 +59,13 @@
 <tr class="best"><td>Итог: отказ → сжатие → граф</td><td>—</td><td>—</td><td>—</td><td>{{fusion-final-test|evidence_recall@B1000}}</td><td>{{fusion-final-test|query_tokens@B1000|0}}</td><td>0</td><td>{{fusion-final-test|timing/latency_ms_p50|0}}</td></tr>
 </table>
 <p class="muted">«@10» это первые 10 чанков, «за 1000» это контекст не длиннее 1000 токенов. Итоговая цепочка выдаёт предложения, а не чанки, поэтому для неё «первые 10» несравнимы.</p>
+<h3>Коротко о выводах</h3>
+<ul>
+<li>Выигрыш даёт структура: разбиение вопроса, рёбра к изданиям и связующие сущности. Сам PageRank не помогает.</li>
+<li>BM25 и эмбеддинги поверх графа избыточны, кросс-энкодер без смешивания вредит.</li>
+<li>Контекст из предложений вместо чанков и ранний отказ снижают расход до {{fusion-final-test|query_tokens@B1000|0}} токенов на запрос.</li>
+<li>Доля верных ответов на 150 вопросах dev выросла с {{e2e-bm25-header-k10-plain-dev-150|accuracy|2}} до {{e2e-graph-B1000-reason-dev-150|accuracy|2}}, токенов на вопрос вдвое меньше.</li>
+</ul>
 </section>
 
 <section class="page">
@@ -102,6 +111,8 @@
 <tr class="best"><td>гибрид с кросс-энкодером</td><td>{{rerank-header=True-test|evidence_recall@10}}</td><td>{{rerank-header=True-test|full_recall@10}}</td><td>{{rerank-header=True-test|hits@4}}</td><td>{{rerank-header=True-test|hits@10}}</td><td>{{rerank-header=True-test|mrr@10}}</td><td>{{rerank-header=True-test|query_tokens@10|0}}</td></tr>
 </table>
 <p>Эмбеддинги слабее BM25, потому что вопросы длинные и полны имён. Равное слияние с ними ухудшает BM25. Лучший обычный RAG находит хотя бы один факт почти всегда, но все факты сразу только для трети вопросов.</p>
+<h3>Воспроизведение</h3>
+<p><code>scripts/experiments.py</code> запускает все прогоны, <code>scripts/bootstrap.py</code> считает интервалы, <code>scripts/pareto.py</code> и <code>scripts/graph_view.py</code> рисуют графики, <code>scripts/build_report.py</code> собирает этот файл. Числа подставляются в отчёт из сводок <code>results/*.json</code>, вручную их никто не переписывает.</p>
 </section>
 
 <section class="page">
@@ -130,7 +141,7 @@
 <tr class="best"><td>всего</td><td>{{fusion-graph-stats|totals/edges|0}}</td></tr>
 </table>
 </div>
-<figure style="margin-top:0"><img src="charts/graph.svg" style="width:88%;margin:0 auto" alt="Окрестность Сэма Альтмана в графе">
+<figure style="margin-top:0"><img src="charts/graph.svg" style="width:76%;margin:0 auto" alt="Окрестность Сэма Альтмана в графе">
 <figcaption>Рис. 2. Часть окрестности узла <code>entity:sam altman</code>: самые сильные связи, статьи о нём и их издания. Толщина линии это число общих предложений. Интерактивная версия: <code>report/graph.html</code>.</figcaption></figure>
 <div class="two">
 <div>
@@ -279,7 +290,7 @@
 <ul>
 <li>В comparison чаще верно «Yes»: ответ «Yes» на всё дал бы 0.62 на этой выборке, в temporal 0.44. Простой промпт был хуже такой заглушки. Новый лучше, но на comparison запас небольшой.</li>
 <li>Промпт выбран на этих же 150 вопросах из четырёх вариантов, поэтому цифра немного завышена.</li>
-<li>Новый промпт смелее, и это проверено отдельно на null-вопросах. NULLTEXT</li>
+<li>Новый промпт смелее, и это проверено отдельно на null-вопросах. Без раннего отказа он отклонил {{e2e-graph-nogate-B1000-reason-dev-150-null|correct|0}} из 18 вопросов выборки, простой промпт все 18. На test из {{e2e-graph-B1000-reason-test-2045-null|questions|0}} null-вопроса {{e2e-graph-B1000-reason-test-2045-null|abstained|0}} отсеяны до поиска, остальные {{e2e-graph-B1000-reason-test-2045-null|llm_calls|0}} отклонил генератор: верны все.</li>
 <li>Похожая картина опубликована для Multi-Meta-RAG с GPT-4: inference 0.951, comparison 0.382, temporal 0.256 (таблица 4, своё правило проверки). Сравнения трудны для генератора и при хорошем поиске.</li>
 </ul>
 <h3>Три вопроса для живого показа, все из dev</h3>
@@ -296,7 +307,7 @@
 <h3>Что эти цифры не доказывают</h3>
 <ul>
 <li><b>Dev и test не независимы.</b> Статьи общие, и 374 из 439 уникальных фактов dev встречаются в test. Золотые факты не использовались при построении графа, но похожесть вопросов завышает уверенность в переносе.</li>
-<li><b>Полнота считается по точной подстроке.</b> Если факт пересказан в другом чанке своими словами, он считается ненайденным. Настоящая полезность контекста выше, но для всех методов одинаково недооценена.</li>
+<li><b>Полнота считается по точной подстроке.</b> Если факт пересказан в другом чанке своими словами, он считается ненайденным. Настоящая полезность контекста может быть выше, и это касается всех методов.</li>
 <li><b>Метод подогнан к стилю вопросов.</b> Издание названо почти в каждом вопросе с ответом. Фильтр шаблонных слов, привязка изданий и ранний отказ опираются на это. На вопросах без названий изданий выигрыш будет меньше, а отказ станет ошибочным.</li>
 <li><b>Граф простой.</b> Связи без названий, типы сущностей с ошибками, среди 30 проверенных склеек примерно одна неверная.</li>
 <li><b>Ответы измерены на 150 вопросах dev.</b> Разница в несколько вопросов ничего не значит.</li>
@@ -305,7 +316,7 @@
 <h3>Опубликованные результаты на том же корпусе</h3>
 <table>
 <tr><th>Система</th><th>Hits@4</th><th>Hits@10</th><th class="left">Условия</th></tr>
-<tr><td>MultiHop-RAG, voyage-02 и bge-reranker-large</td><td>0.6625</td><td>0.7467</td><td class="left">чанки 256 токенов, таблица 5 статьи</td></tr>
+<tr><td>MultiHop-RAG, voyage-02 с реранкером</td><td>0.6625</td><td>0.7467</td><td class="left">bge-reranker-large, чанки 256 токенов, таблица 5</td></tr>
 <tr><td>Multi-Meta-RAG, voyage-02</td><td>0.7920</td><td>0.9042</td><td class="left">фильтр по метаданным, которые LLM достаёт из вопроса, таблица 2</td></tr>
 <tr><td>BM25 с заголовком, все вопросы</td><td>{{fusion-all-bm25-all|hits@4}}</td><td>{{fusion-all-bm25-all|hits@10}}</td><td class="left">эта работа</td></tr>
 <tr><td><code>rerank</code>, все вопросы</td><td>{{fusion-all-rerank-all|hits@4}}</td><td>{{fusion-all-rerank-all|hits@10}}</td><td class="left">эта работа</td></tr>
@@ -325,8 +336,6 @@
 <li>Huang, Zhang, Xiao. KET-RAG: A Cost-Efficient Multi-Granular Indexing Framework for Graph-RAG. arXiv 2502.09304.</li>
 <li>Gutiérrez и др. From RAG to Memory: Non-Parametric Continual Learning for Large Language Models. arXiv 2502.14802.</li>
 </ol>
-<h3>Воспроизведение</h3>
-<p><code>scripts/experiments.py</code> запускает все прогоны, <code>scripts/bootstrap.py</code> считает интервалы, <code>scripts/pareto.py</code> и <code>scripts/graph_view.py</code> рисуют графики, <code>scripts/build_report.py</code> собирает этот файл. Числа подставляются в отчёт из сводок <code>results/*.json</code>, вручную их никто не переписывает.</p>
 </section>
 
 </body>

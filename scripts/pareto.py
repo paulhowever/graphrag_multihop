@@ -360,7 +360,7 @@ def answers_chart(folder: Path, target: Path) -> None:
     if not all(path.exists() for path, _, _ in found):
         return
     kinds = {**TYPES, "null_query": "null"}
-    figure, axes = plt.subplots(figsize=(7.2, 2.3))
+    figure, axes = plt.subplots(figsize=(7.2, 1.75))
     width = 0.8 / len(found)
     for number, (path, name, color) in enumerate(found):
         groups = json.loads(path.read_text(encoding="utf-8"))["by_type"]

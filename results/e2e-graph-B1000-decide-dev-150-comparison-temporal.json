@@ -1,0 +1,60 @@
+{
+  "run": "e2e-graph-B1000-decide-dev-150",
+  "config": {
+    "system": "graph-B1000",
+    "retriever": "null-gate",
+    "params": {
+      "base": "compress",
+      "base.base": "graph-nlp",
+      "base.weight": 0.5
+    },
+    "k": null,
+    "budget": 1000,
+    "prompt": "decide",
+    "model": "bonsai2-27b",
+    "split": "dev",
+    "sample": 150,
+    "seed": 42
+  },
+  "overall": {
+    "questions": 84,
+    "correct": 52,
+    "accuracy": 0.619,
+    "abstained": 0,
+    "insufficient": 6,
+    "llm_calls": 84,
+    "retrieval_llm_tokens": 0.0,
+    "context_tokens": 1000.0,
+    "answer_prompt_tokens": 1229.4,
+    "answer_completion_tokens": 1.1,
+    "total_tokens": 1230.6
+  },
+  "by_type": {
+    "comparison_query": {
+      "questions": 50,
+      "correct": 30,
+      "accuracy": 0.6,
+      "abstained": 0,
+      "insufficient": 4,
+      "llm_calls": 50,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 1000.0,
+      "answer_prompt_tokens": 1228.4,
+      "answer_completion_tokens": 1.2,
+      "total_tokens": 1229.5
+    },
+    "temporal_query": {
+      "questions": 34,
+      "correct": 22,
+      "accuracy": 0.6471,
+      "abstained": 0,
+      "insufficient": 2,
+      "llm_calls": 34,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 1000.0,
+      "answer_prompt_tokens": 1231.0,
+      "answer_completion_tokens": 1.1,
+      "total_tokens": 1232.1
+    }
+  }
+}

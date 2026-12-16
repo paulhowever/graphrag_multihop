@@ -172,10 +172,10 @@ def run_sample(args: argparse.Namespace) -> None:
         **summarize_sample(rows),
     }
     print(json.dumps(summary, ensure_ascii=False, indent=1))
-    if not args.types:
-        target = RESULTS_DIR / f"{summary['run']}.json"
-        target.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", "utf-8")
-        print(target)
+    kinds = "-" + "-".join(kind.removesuffix("_query") for kind in types) if args.types else ""
+    target = RESULTS_DIR / f"{summary['run']}{kinds}.json"
+    target.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    print(target)
 
 
 def summarize_sample(rows: list[dict]) -> dict:

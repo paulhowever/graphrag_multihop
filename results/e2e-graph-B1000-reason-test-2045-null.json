@@ -1,0 +1,47 @@
+{
+  "run": "e2e-graph-B1000-reason-test-2045",
+  "config": {
+    "system": "graph-B1000",
+    "retriever": "null-gate",
+    "params": {
+      "base": "compress",
+      "base.base": "graph-nlp",
+      "base.weight": 0.5
+    },
+    "k": null,
+    "budget": 1000,
+    "prompt": "reason",
+    "model": "bonsai2-27b",
+    "split": "test",
+    "sample": 2045,
+    "seed": 42
+  },
+  "overall": {
+    "questions": 241,
+    "correct": 241,
+    "accuracy": 1.0,
+    "abstained": 217,
+    "insufficient": 241,
+    "llm_calls": 24,
+    "retrieval_llm_tokens": 0.0,
+    "context_tokens": 99.6,
+    "answer_prompt_tokens": 125.4,
+    "answer_completion_tokens": 5.0,
+    "total_tokens": 130.4
+  },
+  "by_type": {
+    "null_query": {
+      "questions": 241,
+      "correct": 241,
+      "accuracy": 1.0,
+      "abstained": 217,
+      "insufficient": 241,
+      "llm_calls": 24,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 99.6,
+      "answer_prompt_tokens": 125.4,
+      "answer_completion_tokens": 5.0,
+      "total_tokens": 130.4
+    }
+  }
+}
