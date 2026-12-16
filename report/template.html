@@ -48,7 +48,7 @@
   <div class="tile"><b>{{fusion-final-test|null_detection/recall|2}}</b><span>доля вопросов без ответа, распознанных до поиска; ложных отказов {{fusion-final-test|null_detection/false_abstain_rate}}</span></div>
 </div>
 <figure><img src="charts/pareto_tokens.svg" alt="Полнота фактов против токенов на запрос">
-<figcaption>Рис. 1. Качество против цены запроса, test. Каждая линия это один поисковик при контексте от 4 фрагментов до 4000 токенов. Чем левее и выше, тем лучше. Итоговая цепочка достигает уровня лучшего обычного RAG примерно на 850 токенах.</figcaption></figure>
+<figcaption>Рис. 1. Качество против цены запроса, test. Каждая линия это один поисковик при контексте от 4 фрагментов до 4000 токенов. Чем левее и выше, тем лучше. Итоговая цепочка достигает уровня лучшего обычного RAG примерно на 760 токенах.</figcaption></figure>
 <table>
 <tr><th>Поисковик, test</th><th>полнота@10</th><th>все факты@10</th><th>токенов@10</th><th>полнота за 1000</th><th>токенов</th><th>LLM на индекс</th><th>мс на запрос</th></tr>
 <tr><td>BM25 с заголовком</td><td>{{bm25-header=True-test|evidence_recall@10}}</td><td>{{bm25-header=True-test|full_recall@10}}</td><td>{{bm25-header=True-test|query_tokens@10|0}}</td><td>{{bm25-header=True-test|evidence_recall@B1000}}</td><td>{{bm25-header=True-test|query_tokens@B1000|0}}</td><td>0</td><td>{{bm25-header=True-test|timing/latency_ms_p50|1}}</td></tr>
@@ -182,13 +182,116 @@
 </div>
 </section>
 
-FUSION_SECTION
+<section class="page">
+<h2>4. Гибрид: нужны ли графу BM25 и эмбеддинги</h2>
+<p>Модуль <code>fusion</code> сливает любые поисковики стенда с весами и при желании переупорядочивает результат кросс-энкодером. Вопрос простой: добавляют ли соседи что-нибудь к графу, в котором лексическая часть уже есть.</p>
+<figure><img src="charts/fusion.svg" alt="Изменение полноты при добавлении других поисковиков">
+<figcaption>Рис. 5. Что меняется, если к <code>graph-nlp</code> добавить другой поисковик, dev. «Малый вес» подобран на dev.</figcaption></figure>
+<table>
+<tr><th>Конфигурация, dev</th><th>полнота@10</th><th>все факты@10</th><th>Hits@4</th><th>токенов@10</th><th>мс на запрос</th></tr>
+<tr class="best"><td><code>graph-nlp</code></td><td>{{graph-nlp-dev|evidence_recall@10}}</td><td>{{graph-nlp-dev|full_recall@10}}</td><td>{{graph-nlp-dev|hits@4}}</td><td>{{graph-nlp-dev|query_tokens@10|0}}</td><td>{{graph-nlp-dev|timing/latency_ms_p50|0}}</td></tr>
+<tr><td>+ BM25, равный вес</td><td>{{fusion-bm25-equal-dev|evidence_recall@10}}</td><td>{{fusion-bm25-equal-dev|full_recall@10}}</td><td>{{fusion-bm25-equal-dev|hits@4}}</td><td>{{fusion-bm25-equal-dev|query_tokens@10|0}}</td><td>{{fusion-bm25-equal-dev|timing/latency_ms_p50|0}}</td></tr>
+<tr><td>+ dense, равный вес</td><td>{{fusion-dense-equal-dev|evidence_recall@10}}</td><td>{{fusion-dense-equal-dev|full_recall@10}}</td><td>{{fusion-dense-equal-dev|hits@4}}</td><td>{{fusion-dense-equal-dev|query_tokens@10|0}}</td><td>{{fusion-dense-equal-dev|timing/latency_ms_p50|0}}</td></tr>
+<tr><td>+ BM25 и dense, равный вес</td><td>{{fusion-both-equal-dev|evidence_recall@10}}</td><td>{{fusion-both-equal-dev|full_recall@10}}</td><td>{{fusion-both-equal-dev|hits@4}}</td><td>{{fusion-both-equal-dev|query_tokens@10|0}}</td><td>{{fusion-both-equal-dev|timing/latency_ms_p50|0}}</td></tr>
+<tr><td>+ BM25, вес 0.05</td><td>{{fusion-bm25-dev|evidence_recall@10}}</td><td>{{fusion-bm25-dev|full_recall@10}}</td><td>{{fusion-bm25-dev|hits@4}}</td><td>{{fusion-bm25-dev|query_tokens@10|0}}</td><td>{{fusion-bm25-dev|timing/latency_ms_p50|0}}</td></tr>
+<tr><td>+ dense, вес 0.3</td><td>{{fusion-dense-dev|evidence_recall@10}}</td><td>{{fusion-dense-dev|full_recall@10}}</td><td>{{fusion-dense-dev|hits@4}}</td><td>{{fusion-dense-dev|query_tokens@10|0}}</td><td>{{fusion-dense-dev|timing/latency_ms_p50|0}}</td></tr>
+<tr><td>+ BM25 0.05 и dense 0.2</td><td>{{fusion-both-dev|evidence_recall@10}}</td><td>{{fusion-both-dev|full_recall@10}}</td><td>{{fusion-both-dev|hits@4}}</td><td>{{fusion-both-dev|query_tokens@10|0}}</td><td>{{fusion-both-dev|timing/latency_ms_p50|0}}</td></tr>
+<tr><td>граф, порядок кросс-энкодера</td><td>{{fusion-graph-rerank-dev|evidence_recall@10}}</td><td>{{fusion-graph-rerank-dev|full_recall@10}}</td><td>{{fusion-graph-rerank-dev|hits@4}}</td><td>{{fusion-graph-rerank-dev|query_tokens@10|0}}</td><td>{{fusion-graph-rerank-dev|timing/latency_ms_p50|0}}</td></tr>
+<tr><td>граф и dense, порядок кросс-энкодера</td><td>{{fusion-dense-rerank-dev|evidence_recall@10}}</td><td>{{fusion-dense-rerank-dev|full_recall@10}}</td><td>{{fusion-dense-rerank-dev|hits@4}}</td><td>{{fusion-dense-rerank-dev|query_tokens@10|0}}</td><td>{{fusion-dense-rerank-dev|timing/latency_ms_p50|0}}</td></tr>
+<tr><td>граф, половина веса у кросс-энкодера</td><td>{{fusion-graph-blend-dev|evidence_recall@10}}</td><td>{{fusion-graph-blend-dev|full_recall@10}}</td><td>{{fusion-graph-blend-dev|hits@4}}</td><td>{{fusion-graph-blend-dev|query_tokens@10|0}}</td><td>{{fusion-graph-blend-dev|timing/latency_ms_p50|0}}</td></tr>
+<tr><td>граф и dense, половина веса у кросс-энкодера</td><td>{{fusion-dense-blend-dev|evidence_recall@10}}</td><td>{{fusion-dense-blend-dev|full_recall@10}}</td><td>{{fusion-dense-blend-dev|hits@4}}</td><td>{{fusion-dense-blend-dev|query_tokens@10|0}}</td><td>{{fusion-dense-blend-dev|timing/latency_ms_p50|0}}</td></tr>
+</table>
+<div class="two">
+<div>
+<h3>BM25 избыточен</h3>
+<p>При равных весах он портит выдачу: {{pair|fusion-bm25-equal-dev|evidence_recall@10|graph-nlp-dev|evidence_recall@10}}. Лучший вес почти нулевой, и выигрыша нет. На test равное слияние тоже хуже графа: {{pair|fusion-bm25-equal-test|evidence_recall@10|graph-nlp-test|evidence_recall@10}}. Это ожидаемо: граф уже оценивает чанки по тем же словам, а второй список без покрытия вытесняет факты из других статей.</p>
+</div>
+<div>
+<h3>Dense добавляет меньше процента</h3>
+<p>На dev выигрыш не отличим от нуля: {{pair|fusion-dense-dev|evidence_recall@10|graph-nlp-dev|evidence_recall@10}}. На test он есть, но крошечный: {{pair|fusion-dense-test|evidence_recall@10|graph-nlp-test|evidence_recall@10}}. Ради него нужны эмбеддинги всех чанков и вторая модель при каждом запросе, поэтому в итог dense не вошёл.</p>
+</div>
+</div>
+<h3>Кросс-энкодер ломает покрытие</h3>
+<p>Если отдать ему порядок целиком, полнота падает: {{pair|fusion-graph-rerank-dev|evidence_recall@10|graph-nlp-dev|evidence_recall@10}}. Он сравнивает каждый чанк со всем вопросом, поднимает похожие чанки одной статьи, и факт из второй статьи выпадает из первых десяти. Смешать два порядка пополам лучше, чем взять один: на dev {{pair|fusion-graph-blend-dev|evidence_recall@10|graph-nlp-dev|evidence_recall@10}}, на test {{pair|fusion-graph-blend-test|evidence_recall@10|graph-nlp-test|evidence_recall@10}}. Но запрос становится в десятки раз медленнее, а токены те же.</p>
+<div class="call"><b>Выбор.</b> Базой итоговой цепочки остаётся один <code>graph-nlp</code>: без эмбеддингов, без кросс-энкодера, {{graph-nlp-dev|timing/latency_ms_p50|0}} мс на запрос.</div>
+</section>
 
-TOKENS_SECTION
+<section class="page">
+<h2>5. Экономия токенов</h2>
+<div class="two">
+<div>
+<h3>Сжатие до предложений</h3>
+<p>Первые 30 чанков режутся на предложения. Оценка предложения складывается поровну из его близости к вопросу и места его чанка в выдаче графа. Контекст набирается лучшими предложениями до бюджета. Вес 0.5 выбран на dev, между 0.4 и 0.7 результат почти не меняется.</p>
+</div>
+<div>
+<h3>Ранний отказ</h3>
+<p>До поиска проверяется сам вопрос: названо ли издание из корпуса, нет ли чужого издания и незнакомого имени. Если вопрос не по корпусу, поиск и генератор не вызываются. На test точность отказа {{fusion-final-test|null_detection/precision}}, полнота {{fusion-final-test|null_detection/recall}}, F1 {{fusion-final-test|null_detection/f1}}.</p>
+</div>
+</div>
+<table>
+<tr><th>Полнота фактов за бюджет, test</th><th>250</th><th>500</th><th>1000</th><th>2000</th><th>4000</th></tr>
+<tr><td>BM25 с заголовком</td><td>{{bm25-header=True-test|evidence_recall@B250}}</td><td>{{bm25-header=True-test|evidence_recall@B500}}</td><td>{{bm25-header=True-test|evidence_recall@B1000}}</td><td>{{bm25-header=True-test|evidence_recall@B2000}}</td><td>{{bm25-header=True-test|evidence_recall@B4000}}</td></tr>
+<tr><td><code>rerank</code></td><td>{{rerank-header=True-test|evidence_recall@B250}}</td><td>{{rerank-header=True-test|evidence_recall@B500}}</td><td>{{rerank-header=True-test|evidence_recall@B1000}}</td><td>{{rerank-header=True-test|evidence_recall@B2000}}</td><td>{{rerank-header=True-test|evidence_recall@B4000}}</td></tr>
+<tr><td><code>graph-nlp</code></td><td>{{graph-nlp-test|evidence_recall@B250}}</td><td>{{graph-nlp-test|evidence_recall@B500}}</td><td>{{graph-nlp-test|evidence_recall@B1000}}</td><td>{{graph-nlp-test|evidence_recall@B2000}}</td><td>{{graph-nlp-test|evidence_recall@B4000}}</td></tr>
+<tr><td>BM25 + сжатие</td><td>{{compress-bm25-header=True-test|evidence_recall@B250}}</td><td>{{compress-bm25-header=True-test|evidence_recall@B500}}</td><td>{{compress-bm25-header=True-test|evidence_recall@B1000}}</td><td>{{compress-bm25-header=True-test|evidence_recall@B2000}}</td><td>{{compress-bm25-header=True-test|evidence_recall@B4000}}</td></tr>
+<tr><td>граф + сжатие</td><td>{{fusion-graph-compress-test|evidence_recall@B250}}</td><td>{{fusion-graph-compress-test|evidence_recall@B500}}</td><td>{{fusion-graph-compress-test|evidence_recall@B1000}}</td><td>{{fusion-graph-compress-test|evidence_recall@B2000}}</td><td>{{fusion-graph-compress-test|evidence_recall@B4000}}</td></tr>
+<tr class="best"><td>граф + сжатие + отказ, итог</td><td>{{fusion-final-test|evidence_recall@B250}}</td><td>{{fusion-final-test|evidence_recall@B500}}</td><td>{{fusion-final-test|evidence_recall@B1000}}</td><td>{{fusion-final-test|evidence_recall@B2000}}</td><td>{{fusion-final-test|evidence_recall@B4000}}</td></tr>
+<tr><td>фактический расход итога, токенов</td><td>{{fusion-final-test|query_tokens@B250|0}}</td><td>{{fusion-final-test|query_tokens@B500|0}}</td><td>{{fusion-final-test|query_tokens@B1000|0}}</td><td>{{fusion-final-test|query_tokens@B2000|0}}</td><td>{{fusion-final-test|query_tokens@B4000|0}}</td></tr>
+</table>
+<ul>
+<li>Сжатие при 1000 токенов даёт графу {{graph-nlp-test|evidence_recall@B1000}} → {{fusion-graph-compress-test|evidence_recall@B1000}}. При 250 токенах полнота вдвое выше, чем у целых чанков.</li>
+<li>Отказ снижает средний расход на 12% и стоит {{fusion-graph-compress-test|evidence_recall@B1000}} → {{fusion-final-test|evidence_recall@B1000}} полноты из-за ложных отказов.</li>
+<li>Итоговая цепочка против <code>rerank</code> при одинаковом бюджете 1000: {{pair|fusion-final-test|evidence_recall@B1000|rerank-header=True-test|evidence_recall@B1000}}.</li>
+<li>Итоговая цепочка за {{fusion-final-test|query_tokens@B1000|0}} токена против <code>rerank</code> с 10 чанками за {{rerank-header=True-test|query_tokens@10|0}}: {{pair|fusion-final-test|evidence_recall@B1000|rerank-header=True-test|evidence_recall@10}}.</li>
+<li>Против одного графа при бюджете 1000: {{pair|fusion-final-test|evidence_recall@B1000|graph-nlp-test|evidence_recall@B1000}}.</li>
+</ul>
+<h3>Цена индекса</h3>
+<figure><img src="charts/pareto_index.svg" alt="Полнота фактов против токенов LLM на индекс">
+<figcaption>Рис. 6. Полнота@10 против токенов LLM на индекс, test. Все показанные методы строят индекс без LLM. Метод с платным индексом попадёт на фронт, только если окажется выше пунктирной линии.</figcaption></figure>
+<div id="graph-llm">
+<p>Граф, где связи извлекает LLM, в этом отчёте не оценивается. Стенд считает его токены индекса отдельно, а <code>fusion</code> принимает его как ещё один поисковик.</p>
+</div>
+</section>
 
 ANSWERS_SECTION
 
-LIMITS_SECTION
+<section class="page">
+<h2>7. Ограничения и литература</h2>
+<h3>Что эти цифры не доказывают</h3>
+<ul>
+<li><b>Dev и test не независимы.</b> Статьи общие, и 374 из 439 уникальных фактов dev встречаются в test. Золотые факты не использовались при построении графа, но похожесть вопросов завышает уверенность в переносе.</li>
+<li><b>Полнота считается по точной подстроке.</b> Если факт пересказан в другом чанке своими словами, он считается ненайденным. Настоящая полезность контекста выше, но для всех методов одинаково недооценена.</li>
+<li><b>Метод подогнан к стилю вопросов.</b> Издание названо почти в каждом вопросе с ответом. Фильтр шаблонных слов, привязка изданий и ранний отказ опираются на это. На вопросах без названий изданий выигрыш будет меньше, а отказ станет ошибочным.</li>
+<li><b>Граф простой.</b> Связи без названий, типы сущностей с ошибками, среди 30 проверенных склеек примерно одна неверная.</li>
+<li><b>Ответы измерены на 150 вопросах dev.</b> Разница в несколько вопросов ничего не значит.</li>
+<li><b>Главный остаток ошибок:</b> статья найдена, а нужный чанк нет. На dev это около 170 из 1241 факта.</li>
+</ul>
+<h3>Опубликованные результаты на том же корпусе</h3>
+<table>
+<tr><th>Система</th><th>Hits@4</th><th>Hits@10</th><th class="left">Условия</th></tr>
+<tr><td>MultiHop-RAG, voyage-02 и bge-reranker-large</td><td>0.6625</td><td>0.7467</td><td class="left">чанки 256 токенов, таблица 5 статьи</td></tr>
+<tr><td>Multi-Meta-RAG, voyage-02</td><td>0.7920</td><td>0.9042</td><td class="left">фильтр по метаданным, которые LLM достаёт из вопроса, таблица 2</td></tr>
+<tr><td>BM25 с заголовком, все вопросы</td><td>{{fusion-all-bm25-all|hits@4}}</td><td>{{fusion-all-bm25-all|hits@10}}</td><td class="left">эта работа</td></tr>
+<tr><td><code>rerank</code>, все вопросы</td><td>{{fusion-all-rerank-all|hits@4}}</td><td>{{fusion-all-rerank-all|hits@10}}</td><td class="left">эта работа</td></tr>
+<tr class="best"><td><code>graph-nlp</code>, все вопросы</td><td>{{fusion-all-graph-all|hits@4}}</td><td>{{fusion-all-graph-all|hits@10}}</td><td class="left">эта работа, LLM при поиске не вызывается</td></tr>
+</table>
+<p>Это ориентир, а не честное сравнение: нарезка и правило совпадения с фактом у всех свои. Строки этой работы посчитаны на всех 2556 вопросах, включая dev. На них же итоговая цепочка даёт {{fusion-final-all|evidence_recall@B1000}} полноты за {{fusion-final-all|query_tokens@B1000|0}} токен, <code>rerank</code> {{fusion-all-rerank-all|evidence_recall@10}} за {{fusion-all-rerank-all|query_tokens@10|0}}.</p>
+<h3>Сколько стоит граф у других</h3>
+<ul>
+<li><b>HippoRAG 2</b> на корпусе MuSiQue тратит на индекс 9.2 млн входных и 3.0 млн выходных токенов LLM, GraphRAG 115.5 и 36.1 млн (таблица 12). Средняя полнота@5 на пяти наборах 78.2 против 73.4 у сильной модели эмбеддингов (таблица 3).</li>
+<li><b>KET-RAG</b> строит подробный граф только по ключевым чанкам. Авторы заявляют снижение цены индекса более чем на порядок при сравнимом качестве. Корпуса там другие.</li>
+</ul>
+<p>Граф этой работы стоит ноль токенов LLM, потому что имён и метаданных здесь хватает. На корпусе, где связи не выражены именами, этого может не хватить.</p>
+<h3>Источники</h3>
+<ol>
+<li>Tang, Yang. MultiHop-RAG: Benchmarking Retrieval-Augmented Generation for Multi-Hop Queries. arXiv 2401.15391.</li>
+<li>Poliakov, Shvai. Multi-Meta-RAG: Improving RAG for Multi-Hop Queries using Database Filtering with LLM-Extracted Metadata. arXiv 2406.13213.</li>
+<li>Huang, Zhang, Xiao. KET-RAG: A Cost-Efficient Multi-Granular Indexing Framework for Graph-RAG. arXiv 2502.09304.</li>
+<li>Gutiérrez и др. From RAG to Memory: Non-Parametric Continual Learning for Large Language Models. arXiv 2502.14802.</li>
+</ol>
+<h3>Воспроизведение</h3>
+<p><code>scripts/experiments.py</code> запускает все прогоны, <code>scripts/bootstrap.py</code> считает интервалы, <code>scripts/pareto.py</code> и <code>scripts/graph_view.py</code> рисуют графики, <code>scripts/build_report.py</code> собирает этот файл. Числа подставляются в отчёт из сводок <code>results/*.json</code>, вручную их никто не переписывает.</p>
+</section>
 
 </body>
 </html>

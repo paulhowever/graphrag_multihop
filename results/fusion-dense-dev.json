@@ -209,9 +209,9 @@
     "index_embedding_tokens": 1602237
   },
   "timing": {
-    "index_seconds": 78.43,
-    "latency_ms_mean": 28.4,
-    "latency_ms_p50": 27.4,
-    "latency_ms_p95": 35.7
+    "index_seconds": 78.56,
+    "latency_ms_mean": 51.3,
+    "latency_ms_p50": 51.8,
+    "latency_ms_p95": 67.9
   }
 }

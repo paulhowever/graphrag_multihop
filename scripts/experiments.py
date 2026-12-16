@@ -47,8 +47,7 @@ ALL = {
     "fusion-all-graph-all": ("graph-nlp", {}, None),
     "fusion-final-all": ("null-gate", CHAIN, DEEP),
 }
-SLOW = {"fusion-all-rerank-all": ("rerank", {"header": True}, None)}
-GROUPS = {"dev": DEV, "rerank": RERANK, "test": TEST, "all": ALL, "slow": SLOW}
+GROUPS = {"dev": DEV, "rerank": RERANK, "test": TEST, "all": ALL}
 
 
 def command(run: str, retriever: str, params: dict, depth: int | None) -> list[str]:
