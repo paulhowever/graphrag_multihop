@@ -1,8 +1,11 @@
 import json
+import ssl
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+
+import certifi
 
 from mhrag.config import DATA_DIR
 
@@ -70,7 +73,8 @@ def load_questions(data_dir: Path = DATA_DIR) -> list[Question]:
 
 
 def download_url(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=120) as response:
+    context = ssl.create_default_context(cafile=certifi.where())
+    with urllib.request.urlopen(url, timeout=120, context=context) as response:
         return response.read()
 
 

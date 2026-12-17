@@ -1,10 +1,11 @@
+import io
 import json
 
 import pytest
 
 from mhrag.chunking import build_chunks, evidence_containment
 from mhrag.config import DATA_DIR
-from mhrag.data import fetch, load_articles, load_questions
+from mhrag.data import download_url, fetch, load_articles, load_questions
 from mhrag.split import load_split, make_split
 
 has_data = (DATA_DIR / "corpus.json").exists() and (DATA_DIR / "MultiHopRAG.json").exists()
@@ -71,3 +72,15 @@ def test_fetch_rejects_a_response_that_is_not_json(tmp_path):
     with pytest.raises(ValueError):
         fetch(tmp_path, lambda url: b"<html>")
     assert not list(tmp_path.iterdir())
+
+
+def test_download_uses_bundled_certificates(monkeypatch):
+    seen = {}
+
+    def urlopen(url, timeout, context):
+        seen.update(url=url, certificates=context.cert_store_stats()["x509_ca"])
+        return io.BytesIO(b"[]")
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    assert download_url("https://example.test/corpus.json") == b"[]"
+    assert seen["certificates"] > 0
