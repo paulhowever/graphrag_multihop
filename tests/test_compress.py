@@ -5,7 +5,7 @@ from mhrag.answer import pack
 from mhrag.chunking import build_chunks
 from mhrag.protocol import IndexCost, Item, Retrieval
 from mhrag.registry import BuildContext, build_retriever
-from mhrag.retrievers.compress import Compressor, Span, chain, glue
+from mhrag.retrievers.compress import Compressor, Span, chain, diversify, glue
 from mhrag.tokens import build_context, count_tokens
 
 
@@ -45,6 +45,25 @@ def test_overlapping_windows_merge():
 def test_chain_glues_consecutive_items_of_one_article():
     found = chain([Span(0, 1, 1, 0.9), Span(0, 2, 2, 0.8), Span(1, 0, 0, 0.7), Span(0, 3, 3, 0.6)])
     assert spans(found) == [(0, 1, 2), (1, 0, 0), (0, 3, 3)]
+
+
+def test_diversify_without_penalty_keeps_order():
+    found = [Span(0, 0, 0, 0.9), Span(0, 1, 1, 0.8), Span(1, 0, 0, 0.6)]
+    assert diversify(found, {0: "A", 1: "B"}, 0.0) == found
+
+
+def test_diversify_lets_second_source_in():
+    found = [Span(0, 0, 0, 0.9), Span(0, 2, 2, 0.8), Span(0, 4, 4, 0.7), Span(1, 0, 0, 0.6)]
+    result = diversify(found, {0: "A", 1: "B"}, 0.25)
+    assert spans(result) == [(0, 0, 0), (1, 0, 0), (0, 2, 2), (0, 4, 4)]
+
+
+def test_diversify_groups_by_key_not_by_article():
+    found = [Span(0, 0, 0, 0.9), Span(2, 0, 0, 0.8), Span(1, 0, 0, 0.6)]
+    same_source = diversify(found, {0: "A", 1: "B", 2: "A"}, 0.25)
+    own_source = diversify(found, {0: "A", 1: "B", 2: "C"}, 0.25)
+    assert spans(same_source) == [(0, 0, 0), (1, 0, 0), (2, 0, 0)]
+    assert spans(own_source) == [(0, 0, 0), (2, 0, 0), (1, 0, 0)]
 
 
 class OracleScorer:
@@ -95,6 +114,27 @@ def test_compress_factory_prefix_property(ctx):
     short = retriever.retrieve("Who bought Beta Labs?", 2).items
     assert list(short) == list(long[:2])
     assert long[0].text.startswith("Alpha Corp bought Beta Labs")
+
+
+def test_compress_diversity_spreads_sources_and_keeps_prefix(ctx, articles):
+    plain = build_retriever("compress", ctx, {"base": "bm25", "pool": 6})
+    varied = build_retriever("compress", ctx, {"base": "bm25", "pool": 6, "diversity": 2.0})
+    query = "Who bought Beta Labs?"
+    before, after = plain.retrieve(query, 50).items, varied.retrieve(query, 50).items
+    sources = {a.doc_id: a.source for a in articles}
+
+    def covered(items):
+        return {s.text for s in ctx.table.sentences if any(s.text in i.text for i in items)}
+
+    assert covered(before) == covered(after)
+    count = len({sources[i.doc_id] for i in before})
+    assert len({sources[i.doc_id] for i in after[:count]}) == count
+    assert list(varied.retrieve(query, 3).items) == list(after[:3])
+
+
+def test_compress_diversity_by_rejects_unknown_key(ctx):
+    with pytest.raises(ValueError, match="diversity_by"):
+        build_retriever("compress", ctx, {"base": "bm25", "diversity": 0.1, "diversity_by": "author"})
 
 
 def test_pack_respects_budget():

@@ -1,0 +1,88 @@
+{
+  "run": "e2e-graph-spread-B1000-reason-test-300",
+  "config": {
+    "system": "graph-spread-B1000",
+    "retriever": "null-gate",
+    "params": {
+      "base": "compress",
+      "base.base": "graph-nlp",
+      "base.weight": 0.5,
+      "base.diversity": 0.02,
+      "base.diversity_by": "source"
+    },
+    "k": null,
+    "budget": 1000,
+    "prompt": "reason",
+    "model": "bonsai2-27b",
+    "split": "test",
+    "sample": 300,
+    "seed": 42
+  },
+  "overall": {
+    "questions": 299,
+    "correct": 234,
+    "accuracy": 0.7826,
+    "abstained": 34,
+    "insufficient": 54,
+    "llm_calls": 265,
+    "retrieval_llm_tokens": 0.0,
+    "context_tokens": 886.3,
+    "answer_prompt_tokens": 1095.4,
+    "answer_completion_tokens": 78.2,
+    "total_tokens": 1173.6
+  },
+  "by_type": {
+    "comparison_query": {
+      "questions": 100,
+      "correct": 70,
+      "accuracy": 0.7,
+      "abstained": 1,
+      "insufficient": 6,
+      "llm_calls": 99,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 990.0,
+      "answer_prompt_tokens": 1213.1,
+      "answer_completion_tokens": 81.6,
+      "total_tokens": 1294.7
+    },
+    "inference_query": {
+      "questions": 96,
+      "correct": 83,
+      "accuracy": 0.8646,
+      "abstained": 1,
+      "insufficient": 7,
+      "llm_calls": 95,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 989.6,
+      "answer_prompt_tokens": 1241.9,
+      "answer_completion_tokens": 104.7,
+      "total_tokens": 1346.6
+    },
+    "null_query": {
+      "questions": 35,
+      "correct": 35,
+      "accuracy": 1.0,
+      "abstained": 32,
+      "insufficient": 35,
+      "llm_calls": 3,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 85.7,
+      "answer_prompt_tokens": 108.8,
+      "answer_completion_tokens": 3.5,
+      "total_tokens": 112.3
+    },
+    "temporal_query": {
+      "questions": 68,
+      "correct": 46,
+      "accuracy": 0.6765,
+      "abstained": 0,
+      "insufficient": 6,
+      "llm_calls": 68,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 1000.0,
+      "answer_prompt_tokens": 1223.5,
+      "answer_completion_tokens": 74.0,
+      "total_tokens": 1297.5
+    }
+  }
+}

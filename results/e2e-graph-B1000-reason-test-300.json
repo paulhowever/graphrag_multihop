@@ -1,0 +1,86 @@
+{
+  "run": "e2e-graph-B1000-reason-test-300",
+  "config": {
+    "system": "graph-B1000",
+    "retriever": "null-gate",
+    "params": {
+      "base": "compress",
+      "base.base": "graph-nlp",
+      "base.weight": 0.5
+    },
+    "k": null,
+    "budget": 1000,
+    "prompt": "reason",
+    "model": "bonsai2-27b",
+    "split": "test",
+    "sample": 300,
+    "seed": 42
+  },
+  "overall": {
+    "questions": 299,
+    "correct": 230,
+    "accuracy": 0.7692,
+    "abstained": 34,
+    "insufficient": 64,
+    "llm_calls": 265,
+    "retrieval_llm_tokens": 0.0,
+    "context_tokens": 886.3,
+    "answer_prompt_tokens": 1092.1,
+    "answer_completion_tokens": 77.6,
+    "total_tokens": 1169.7
+  },
+  "by_type": {
+    "comparison_query": {
+      "questions": 100,
+      "correct": 70,
+      "accuracy": 0.7,
+      "abstained": 1,
+      "insufficient": 8,
+      "llm_calls": 99,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 990.0,
+      "answer_prompt_tokens": 1210.6,
+      "answer_completion_tokens": 80.1,
+      "total_tokens": 1290.7
+    },
+    "inference_query": {
+      "questions": 96,
+      "correct": 82,
+      "accuracy": 0.8542,
+      "abstained": 1,
+      "insufficient": 9,
+      "llm_calls": 95,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 989.6,
+      "answer_prompt_tokens": 1238.3,
+      "answer_completion_tokens": 106.4,
+      "total_tokens": 1344.7
+    },
+    "null_query": {
+      "questions": 35,
+      "correct": 35,
+      "accuracy": 1.0,
+      "abstained": 32,
+      "insufficient": 35,
+      "llm_calls": 3,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 85.7,
+      "answer_prompt_tokens": 108.8,
+      "answer_completion_tokens": 3.5,
+      "total_tokens": 112.3
+    },
+    "temporal_query": {
+      "questions": 68,
+      "correct": 43,
+      "accuracy": 0.6324,
+      "abstained": 0,
+      "insufficient": 12,
+      "llm_calls": 68,
+      "retrieval_llm_tokens": 0.0,
+      "context_tokens": 1000.0,
+      "answer_prompt_tokens": 1217.6,
+      "answer_completion_tokens": 71.3,
+      "total_tokens": 1288.9
+    }
+  }
+}

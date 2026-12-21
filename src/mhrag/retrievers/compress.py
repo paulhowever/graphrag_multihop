@@ -11,6 +11,7 @@ from mhrag.registry import BuildContext, register
 from mhrag.retrievers.null_gate import base_from_params
 
 SCORERS = ("bm25", "dense", "cross")
+DIVERSITY_KEYS = ("source", "doc")
 
 
 class SentenceScorer(Protocol):
@@ -146,6 +147,21 @@ def chain(spans: Sequence[Span]) -> list[Span]:
     return chained
 
 
+def diversify(spans: Sequence[Span], keys: dict[int, str], penalty: float) -> list[Span]:
+    if penalty <= 0:
+        return list(spans)
+    left = list(spans)
+    taken: dict[str, int] = defaultdict(int)
+    chosen = []
+    while left:
+        gains = [span.score - penalty * taken[keys[span.doc_id]] for span in left]
+        best = max(range(len(left)), key=lambda i: (gains[i], -i))
+        span = left.pop(best)
+        taken[keys[span.doc_id]] += 1
+        chosen.append(span)
+    return chosen
+
+
 class Compressor:
     def __init__(
         self,
@@ -156,7 +172,12 @@ class Compressor:
         weight: float = 0.85,
         neighbors: int = 0,
         max_span: int = 1,
+        diversity: float = 0.0,
+        diversity_by: str = "source",
     ):
+        if diversity_by not in DIVERSITY_KEYS:
+            known = ", ".join(DIVERSITY_KEYS)
+            raise ValueError(f"неизвестный diversity_by={diversity_by}, доступны: {known}")
         self.base = base
         self.scorer = scorer
         self.pool = pool
@@ -166,6 +187,11 @@ class Compressor:
         self.sentences = ctx.table.sentences
         self.doc_ids = [sentence.doc_id for sentence in self.sentences]
         self.bodies = {article.doc_id: article.body for article in ctx.articles}
+        self.diversity = diversity
+        self.keys = {
+            article.doc_id: article.source if diversity_by == "source" else str(article.doc_id)
+            for article in ctx.articles
+        }
         self.by_chunk: dict[str, list[int]] = defaultdict(list)
         for index, sentence in enumerate(self.sentences):
             for chunk_id in sentence.chunk_ids:
@@ -193,6 +219,8 @@ class Compressor:
     def compress(self, query: str, items: Sequence[Item]) -> list[Item]:
         order, scores = self.rank(query, items)
         spans = glue(order, scores, self.doc_ids, self.neighbors, self.max_span)
+        if self.diversity > 0:
+            spans = chain(diversify(spans, self.keys, self.diversity))
         compressed = []
         for span in spans:
             first, last = self.sentences[span.first], self.sentences[span.last]
@@ -220,7 +248,19 @@ def build(
     weight: float = 0.85,
     neighbors: int = 0,
     max_span: int = 1,
+    diversity: float = 0.0,
+    diversity_by: str = "source",
     **params,
 ) -> Compressor:
     retriever = base_from_params(ctx, base, base_params, params)
-    return Compressor(ctx, retriever, make_scorer(ctx, scorer, header), pool, weight, neighbors, max_span)
+    return Compressor(
+        ctx,
+        retriever,
+        make_scorer(ctx, scorer, header),
+        pool,
+        weight,
+        neighbors,
+        max_span,
+        diversity,
+        diversity_by,
+    )

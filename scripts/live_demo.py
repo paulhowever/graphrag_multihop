@@ -29,6 +29,7 @@ REFUSED_SECONDS = 5
 LOCAL_WAIT = 60
 LOCAL = "LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:3b LLM_API_KEY=local"
 GRAPH_CHAIN = {"base": "compress", "base.base": "graph-nlp", "base.weight": 0.5}
+SOURCE_SPREAD = {"base.diversity": 0.02, "base.diversity_by": "source"}
 SAMPLE_SYSTEMS = {
     "bm25-header-k10": ("bm25", {"header": True}, 10, None),
     "bm25-compress-B1000": (
@@ -38,6 +39,7 @@ SAMPLE_SYSTEMS = {
         1000,
     ),
     "graph-B1000": ("null-gate", GRAPH_CHAIN, None, 1000),
+    "graph-spread-B1000": ("null-gate", GRAPH_CHAIN | SOURCE_SPREAD, None, 1000),
     "graph-nogate-B1000": ("compress", {"base": "graph-nlp", "weight": 0.5}, None, 1000),
 }
 
