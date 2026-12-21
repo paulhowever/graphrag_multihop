@@ -175,6 +175,8 @@ class Compressor:
         diversity: float = 0.0,
         diversity_by: str = "source",
     ):
+        if diversity < 0:
+            raise ValueError(f"diversity={diversity} должен быть не меньше 0")
         if diversity_by not in DIVERSITY_KEYS:
             known = ", ".join(DIVERSITY_KEYS)
             raise ValueError(f"неизвестный diversity_by={diversity_by}, доступны: {known}")

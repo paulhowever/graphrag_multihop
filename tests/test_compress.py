@@ -58,6 +58,11 @@ def test_diversify_lets_second_source_in():
     assert spans(result) == [(0, 0, 0), (1, 0, 0), (0, 2, 2), (0, 4, 4)]
 
 
+def test_diversify_breaks_ties_by_earlier_position():
+    found = [Span(0, 0, 0, 0.9), Span(0, 1, 1, 0.75), Span(1, 0, 0, 0.5)]
+    assert spans(diversify(found, {0: "A", 1: "B"}, 0.25)) == [(0, 0, 0), (0, 1, 1), (1, 0, 0)]
+
+
 def test_diversify_groups_by_key_not_by_article():
     found = [Span(0, 0, 0, 0.9), Span(2, 0, 0, 0.8), Span(1, 0, 0, 0.6)]
     same_source = diversify(found, {0: "A", 1: "B", 2: "A"}, 0.25)
@@ -130,6 +135,11 @@ def test_compress_diversity_spreads_sources_and_keeps_prefix(ctx, articles):
     count = len({sources[i.doc_id] for i in before})
     assert len({sources[i.doc_id] for i in after[:count]}) == count
     assert list(varied.retrieve(query, 3).items) == list(after[:3])
+
+
+def test_compress_rejects_negative_diversity(ctx):
+    with pytest.raises(ValueError, match="diversity"):
+        build_retriever("compress", ctx, {"base": "bm25", "diversity": -0.1})
 
 
 def test_compress_diversity_by_rejects_unknown_key(ctx):

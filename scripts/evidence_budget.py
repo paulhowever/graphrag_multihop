@@ -59,11 +59,7 @@ def compare(split: str) -> dict:
 def answers() -> list[dict]:
     rows = []
     for run, baseline in ANSWER_PAIRS:
-        try:
-            differences = paired_answers(run, baseline)
-        except (FileNotFoundError, ValueError) as error:
-            print(error)
-            continue
+        differences = paired_answers(run, baseline)
         rows.append({"run": run, "baseline": baseline, **describe(differences)})
     return rows
 
