@@ -193,6 +193,16 @@
       "high": 0.0998
     },
     {
+      "run": "fusion-final-test",
+      "metric": "evidence_recall@B1000",
+      "baseline": "null-gate-compress-rerank-weight=0.85-test",
+      "baseline_metric": "evidence_recall@B1000",
+      "questions": 1804,
+      "difference": 0.0765,
+      "low": 0.0646,
+      "high": 0.0885
+    },
+    {
       "run": "graph-nlp-without-clauses-dev",
       "metric": "evidence_recall@10",
       "baseline": "graph-nlp-dev",
