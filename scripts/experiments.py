@@ -47,7 +47,17 @@ ALL = {
     "fusion-all-graph-all": ("graph-nlp", {}, None),
     "fusion-final-all": ("null-gate", CHAIN, DEEP),
 }
-GROUPS = {"dev": DEV, "rerank": RERANK, "test": TEST, "all": ALL}
+RERANK_CHAIN = {"base": "compress", "base.base": "rerank", "base.base.header": True}
+EQUAL = {
+    f"null-gate-compress-rerank-weight={weight}-{split}": (
+        "null-gate",
+        {**RERANK_CHAIN, "base.weight": weight},
+        DEEP,
+    )
+    for weight in (0.85, 0.5)
+    for split in ("dev", "test")
+}
+GROUPS = {"dev": DEV, "rerank": RERANK, "test": TEST, "all": ALL, "equal": EQUAL}
 
 
 def command(run: str, retriever: str, params: dict, depth: int | None) -> list[str]:

@@ -1,0 +1,49 @@
+{
+  "split": "dev",
+  "metric": "evidence_recall@B1000",
+  "chain": "null-gate → compress → base",
+  "bases": [
+    {
+      "base": "bm25-header=True-dev",
+      "recall": {
+        "0.3": 0.4693,
+        "0.4": 0.4891,
+        "0.5": 0.512,
+        "0.6": 0.5203,
+        "0.7": 0.529,
+        "0.85": 0.5429,
+        "1.0": 0.5456
+      },
+      "earlier_weight": 0.85,
+      "chosen_weight": 0.85
+    },
+    {
+      "base": "rerank-header=True-dev",
+      "recall": {
+        "0.3": 0.5007,
+        "0.4": 0.5163,
+        "0.5": 0.5316,
+        "0.6": 0.5344,
+        "0.7": 0.5408,
+        "0.85": 0.5525,
+        "1.0": 0.5371
+      },
+      "earlier_weight": null,
+      "chosen_weight": 0.85
+    },
+    {
+      "base": "graph-nlp-dev",
+      "recall": {
+        "0.3": 0.6227,
+        "0.4": 0.6306,
+        "0.5": 0.6299,
+        "0.6": 0.6308,
+        "0.7": 0.629,
+        "0.85": 0.6162,
+        "1.0": 0.6075
+      },
+      "earlier_weight": 0.5,
+      "chosen_weight": 0.5
+    }
+  ]
+}
