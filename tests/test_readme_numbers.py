@@ -43,16 +43,16 @@ def points(value: float, digits: int = 1, sign: str = "") -> str:
     return f"{100 * value:{sign}.{digits}f}".replace("-", "−").replace(".", ",")
 
 
-def gap(baseline: str, digits: int = 1) -> tuple[str, str, str]:
+def gap(baseline: str) -> tuple[str, str, str]:
     row = VALUES.pair(GRAPH, B1000, baseline, B1000)
-    return tuple(points(row[name], digits, "+") for name in ("difference", "low", "high"))
+    return tuple(points(row[name], 2, "+") for name in ("difference", "low", "high"))
 
 
 def spread_gap() -> tuple[str, str, str]:
     report = json.loads((ROOT / "results" / "evidence-budget-bootstrap.json").read_text("utf-8"))
     block = next(row for row in report["recall"] if row["run"] == SPREAD and row["baseline"] == GRAPH)
     row = block["metrics"][B1000]["overall"]
-    return tuple(points(row[name], 1, "+") for name in ("difference", "low", "high"))
+    return tuple(points(row[name], 2, "+") for name in ("difference", "low", "high"))
 
 
 @pytest.mark.parametrize("label", EQUAL_ROWS)
