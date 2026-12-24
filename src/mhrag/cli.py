@@ -11,6 +11,7 @@ from mhrag.runner import evaluate, markdown_table, run_name, save_run
 from mhrag.split import SPLITS, make_split, save_split, select
 
 TABLE_COLUMNS = (
+    "evidence_recall@B1000,query_tokens@B1000,"
     "evidence_recall@10,full_recall@10,hits@4,hits@10,mrr@10,map@10,query_tokens@4,query_tokens@10"
 )
 
