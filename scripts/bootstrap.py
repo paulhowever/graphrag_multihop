@@ -30,6 +30,9 @@ PAIRS = [
     ("fusion-final-test", B1000, "rerank-header=True-test", B1000),
     ("fusion-final-test", B1000, "rerank-header=True-test", AT10),
     ("fusion-final-test", B1000, "graph-nlp-test", B1000),
+    ("fusion-final-test", B1000, "null-gate-compress-bm25-header=True-test", B1000),
+    ("fusion-final-test", B1000, "null-gate-compress-rerank-weight=0.85-test", B1000),
+    ("fusion-final-test", B1000, "null-gate-compress-rerank-weight=0.5-test", B1000),
     *[
         (f"graph-nlp-without-{part}-dev", AT10, "graph-nlp-dev", AT10)
         for part in ("clauses", "sources", "words", "coverage", "dates")
